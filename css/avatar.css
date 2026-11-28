@@ -10,10 +10,6 @@
   background-size: contain;
 }
 
-.pixel-avatar[data-sprite="true"] {
-  background: none;
-}
-
 .sprite-frame {
   position: absolute;
   inset: 0;

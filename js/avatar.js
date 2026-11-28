@@ -33,6 +33,7 @@ function decideAvatarState(latestLog) {
 
   return 'idle';
 }
+
 function spriteExists(state) {
   return new Promise(resolve => {
     const img = new Image();
@@ -53,22 +54,56 @@ async function renderAvatar(latestLog) {
   // Clear out the div completely
   avatar.innerHTML = ''; 
   avatar.style.backgroundImage = 'none';
+  avatar.dataset.state = state;
 
   if (hasSprite) {
+    // 1. Create a container to act as a "window" for one frame
+    const wrapper = document.createElement('div');
+    wrapper.style.width = '100%';
+    wrapper.style.height = '100%';
+    wrapper.style.overflow = 'hidden'; // Hides the other 3 frames
+    wrapper.style.position = 'relative';
+    wrapper.style.display = 'flex';
+    wrapper.style.alignItems = 'center';
+    wrapper.style.justifyContent = 'center';
+
+    // 2. Create the actual image
     const img = document.createElement('img');
     img.src = `assets/sprites/avatar-${state}.png`;
-    img.style.width = '100%';
+    
+    // 3. Make the image 400% width so it scales correctly (4 frames)
+    const frameCount = SPRITE_FRAMES[state] || 4;
+    img.style.width = `${frameCount * 100}%`;
     img.style.height = '100%';
     img.style.objectFit = 'contain';
     img.style.imageRendering = 'pixelated';
+    img.style.position = 'absolute';
+    img.style.left = '0';
+    img.style.transition = 'transform 0.15s steps(1)'; // Switch frames without sliding
+
+    // 4. Animate the frames
+    let currentFrame = 0;
+    if (window.avatarInterval) clearInterval(window.avatarInterval);
     
-    avatar.appendChild(img);
+    window.avatarInterval = setInterval(() => {
+      currentFrame = (currentFrame + 1) % frameCount;
+      // Transform percentages use the strip's width: one frame per step.
+      img.style.transform = `translateX(-${currentFrame * (100 / frameCount)}%)`;
+    }, 300); // 300ms per frame
+
+    wrapper.appendChild(img);
+    avatar.appendChild(wrapper);
+
   } else {
+    // CSS Fallback
     avatar.innerHTML = `
       <div class="css-head"></div>
       <div class="css-body"></div>
     `;
   }
+
+  // The cover CSS keeps the avatar hidden until rendering is complete.
+  avatar.classList.add('ready');
 
   const label = document.getElementById('avatar-state-label');
   if (label) {
