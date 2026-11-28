@@ -979,32 +979,46 @@ function drawBrainTimeline() {
 }
 
 function updateBrainMapDisplay(log) {
-  const displayContainer = document.getElementById('brain-map-day-display');
-  const dateStr = log.date;
+  // 1. Update Title and Brain Map (Left Column)
+  document.getElementById('brain-day-title').textContent = `Day ${log.day || '?'} - ${log.date}`;
   
-  // Extract data for that day
   const zone = log.physiological?.headacheLocation || '';
   const intensity = log.physiological?.headacheAfterKorean || 0;
-  const mood = log.physiological?.mood || 0;
-  const stress = log.physiological?.stress || 0;
-  const energy = log.physiological?.eveningEnergy || 0;
-
-  // Render the map using your existing function
-  displayContainer.innerHTML = `
-    <h3 style="margin-bottom: 1rem; font-family: var(--font-pixel);">${dateStr}</h3>
-    <div id="timeline-brain-slot"></div>
-    <div style="display: flex; justify-content: center; gap: 2rem; margin-top: 1rem; font-size: 0.9rem;">
-      <div><strong>Mood:</strong> ${mood}/10</div>
-      <div><strong>Stress:</strong> ${stress}/10</div>
-      <div><strong>Energy:</strong> ${energy}/10</div>
-    </div>
-  `;
-
+  
+  document.getElementById('brain-map-day-display').innerHTML = `<div id="timeline-brain-slot" style="width: 100%;"></div>`;
+  
   setTimeout(() => {
     if (typeof renderBrainMap === 'function') {
       renderBrainMap('timeline-brain-slot', zone, intensity);
     }
   }, 50);
+
+  // 2. Update Physiological Data (Right Column)
+  const phys = log.physiological || {};
+  document.getElementById('brain-physio-data').innerHTML = `
+    <div style="display: flex; justify-content: space-between;"><span>Mood:</span> <strong>${phys.mood || 0}/10</strong></div>
+    <div style="display: flex; justify-content: space-between;"><span>Stress:</span> <strong>${phys.stress || 0}/10</strong></div>
+    <div style="display: flex; justify-content: space-between;"><span>Sleep:</span> <strong>${phys.sleepHours || 0} hrs</strong></div>
+    <div style="display: flex; justify-content: space-between;"><span>Morning Energy:</span> <strong>${phys.morningEnergy || 0}/10</strong></div>
+    <div style="display: flex; justify-content: space-between;"><span>Evening Energy:</span> <strong>${phys.eveningEnergy || 0}/10</strong></div>
+  `;
+
+  // 3. Update Lab Note
+  document.getElementById('brain-lab-note').textContent = log.labNote || "No lab note for this day.";
+
+  // 4. Populate Hidden Media/Extra Notes
+  const mediaHtml = (log.mediaConsumed || []).map(m => `<div style="margin-bottom: 0.5rem;">📺 ${m.title} (${m.modeCode})</div>`).join('');
+  const sessionHtml = (log.sessions || []).map(s => `<div style="margin-bottom: 0.5rem;">⏱️ ${s.language}: ${s.activity}</div>`).join('');
+  
+  document.getElementById('brain-media-info').innerHTML = `
+    <strong>Media:</strong><br>${mediaHtml || 'None'}<br><br>
+    <strong>Sessions:</strong><br>${sessionHtml || 'None'}
+  `;
+}
+
+function toggleBrainMediaInfo() {
+  const el = document.getElementById('brain-media-info');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
 }
 
 function drawForgettingCurve(canvas) {

@@ -16,20 +16,6 @@ const SPRITE_FRAMES = {
 
 const spriteCache = {};
 
-function spriteExists(state) {
-  return new Promise(resolve => {
-    if (spriteCache[state] !== undefined) return resolve(spriteCache[state]);
-    try {
-      const img = new Image();
-      img.onload = () => { spriteCache[state] = true; resolve(true); };
-      img.onerror = () => { spriteCache[state] = false; resolve(false); };
-      img.src = `assets/sprites/avatar-${state}.png`;
-    } catch (e) {
-      spriteCache[state] = false;
-      resolve(false);
-    }
-  });
-}
 
 function decideAvatarState(latestLog) {
   if (!latestLog) return 'idle';
@@ -47,33 +33,41 @@ function decideAvatarState(latestLog) {
 
   return 'idle';
 }
+function spriteExists(state) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+    // Add a cache-buster to the URL to force the browser to check the file
+    img.src = `assets/sprites/avatar-${state}.png?t=${Date.now()}`;
+  });
+}
 
 async function renderAvatar(latestLog) {
   const avatar = document.getElementById('avatar');
   if (!avatar) return;
 
   const state = decideAvatarState(latestLog);
-
   const hasSprite = await spriteExists(state);
 
+  // Clear out the div completely
+  avatar.innerHTML = ''; 
+  avatar.style.backgroundImage = 'none';
+
   if (hasSprite) {
-    avatar.dataset.state = state;
-    if (typeof playSprite === 'function') {
-      playSprite(state, SPRITE_FRAMES[state] || 4);
-    }
+    const img = document.createElement('img');
+    img.src = `assets/sprites/avatar-${state}.png`;
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.objectFit = 'contain';
+    img.style.imageRendering = 'pixelated';
+    
+    avatar.appendChild(img);
   } else {
-    if (typeof spriteInterval !== 'undefined' && spriteInterval) {
-      clearInterval(spriteInterval);
-      spriteInterval = null;
-    }
-    avatar.dataset.sprite = 'false';
-    avatar.dataset.state = state;
-    avatar.style.backgroundImage = '';
     avatar.innerHTML = `
       <div class="css-head"></div>
       <div class="css-body"></div>
     `;
-    avatar.classList.add('ready');
   }
 
   const label = document.getElementById('avatar-state-label');
@@ -81,7 +75,6 @@ async function renderAvatar(latestLog) {
     label.textContent = state;
   }
 }
-
 function refreshCoverAvatar() {
   const latest = DATA.dailyLogs[DATA.dailyLogs.length - 1];
   renderAvatar(latest);

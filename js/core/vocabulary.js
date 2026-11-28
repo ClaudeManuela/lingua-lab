@@ -1686,7 +1686,6 @@ function openWordCard(id) {
       </div>
     </div>
 
-    <div class="word-card-body">
 
     <div class="word-card-body" style="position: relative;"> <!-- Make sure position: relative is here -->
       
@@ -1731,90 +1730,108 @@ function openWordCard(id) {
         <button class="word-card-show-all hidden" id="word-card-show-all" onclick="toggleAllBranches('${word.id}')">Show all branches</button>
       </div>
 
-      <div class="word-card-right">
+            <div class="word-card-right">
         <div class="word-card-ruled">
 
-          ${renderWordCardFormsSection(word, editing, admin)}
-
-          <div class="word-card-divider"></div>
+          <!-- 1. DETAILS (Always visible) -->
           <div class="word-card-section-title">Details</div>
-
           ${renderWordCardField(word, editing, 'Meaning', 'meaning', escapeHtml(word.meaning || '—'))}
           ${renderWordCardSelect(word, editing, 'Type', 'wordType', typeOptions, word.wordType)}
-         
+          ${renderWordCardThemeSelect(word, editing, word.theme)}
+
+          <!-- 2. FORMS (Only for gendered languages) -->
+          ${languageHasGender(word.language) ? renderWordCardFormsSection(word, editing, admin) : ''}
+
+          <div class="word-card-divider"></div>
+
+          <!-- 3. TOGGLES (More, Plant, Stats) -->
+          
+          <!-- More Details -->
+          <div class="word-card-edit-toggle" onclick="toggleWordCardSection('wc-more')">
+            <span>More Details</span>
+            <span>▼</span>
+          </div>
+          <div id="wc-more" class="word-card-edit-section hidden">
+            ${renderWordCardField(word, editing, 'Reading', 'reading', escapeHtml(word.reading || '—'))}
+            ${renderWordCardTextarea(word, editing, 'Notes', 'notes', escapeHtml(word.notes || ''))}
+          </div>
+
+          <!-- Plant Type -->
           ${admin ? `
-            <div class="word-card-field">
-              <label>Plant type:</label>
-              <div class="plant-type-picker">
-                <button class="plant-type-btn ${(word.plantType || 'leafy') === 'flowering' ? 'active' : ''}" onclick="updatePlantType('${word.id}', 'flowering')">🌸 Flowering</button>
-                <button class="plant-type-btn ${word.plantType === 'pine' ? 'active' : ''}" onclick="updatePlantType('${word.id}', 'pine')">🌲 Pine</button>
-                <button class="plant-type-btn ${(word.plantType || 'leafy') === 'leafy' ? 'active' : ''}" onclick="updatePlantType('${word.id}', 'leafy')">🌳 Leafy</button>
-              </div>
-              ${(word.plantType === 'flowering' || !word.plantType) ? `
-                <div style="margin-top: 0.5rem;">
-                  <label style="font-size:0.65rem; color:var(--paper-ink-soft);">Flower Color:</label>
-                  <div style="display:flex; gap:0.3rem; margin-top:0.2rem;">
-                    ${['#f0a8c0', '#d94b4b', '#f5d878', '#7bb6e8'].map(c => `
-                      <button style="width:20px; height:20px; border-radius:50%; background:${c}; border:2px solid ${word.flowerColor === c ? 'var(--text-main)' : 'transparent'};" 
-                              onclick="updateFlowerColor('${word.id}', '${c}')"></button>
-                    `).join('')}
-                  </div>
+            <div class="word-card-edit-toggle" onclick="toggleWordCardSection('wc-plant')">
+              <span>Plant Settings</span>
+              <span>▼</span>
+            </div>
+            <div id="wc-plant" class="word-card-edit-section hidden">
+              <div class="word-card-field">
+                <label>Plant type:</label>
+                <div class="plant-type-picker">
+                  <button class="plant-type-btn ${(word.plantType || 'leafy') === 'flowering' ? 'active' : ''}" onclick="updatePlantType('${word.id}', 'flowering')">🌸 Flowering</button>
+                  <button class="plant-type-btn ${word.plantType === 'pine' ? 'active' : ''}" onclick="updatePlantType('${word.id}', 'pine')">🌲 Pine</button>
+                  <button class="plant-type-btn ${(word.plantType || 'leafy') === 'leafy' ? 'active' : ''}" onclick="updatePlantType('${word.id}', 'leafy')">🌳 Leafy</button>
                 </div>
-              ` : ''}
+                ${(word.plantType === 'flowering' || !word.plantType) ? `
+                  <div style="margin-top: 0.5rem;">
+                    <label style="font-size:0.65rem; color:var(--paper-ink-soft);">Flower Color:</label>
+                    <div style="display:flex; gap:0.3rem; margin-top:0.2rem;">
+                      ${['#f0a8c0', '#d94b4b', '#f5d878', '#7bb6e8'].map(c => `
+                        <button style="width:20px; height:20px; border-radius:50%; background:${c}; border:2px solid ${word.flowerColor === c ? 'var(--text-main)' : 'transparent'};" 
+                                onclick="updateFlowerColor('${word.id}', '${c}')"></button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
             </div>
           ` : ''}
-          ${renderWordCardThemeSelect(word, editing, word.theme)}
-          ${renderWordCardField(word, editing, 'Reading', 'reading', escapeHtml(word.reading || '—'))}
-          ${renderWordCardTextarea(word, editing, 'Notes', 'notes', escapeHtml(word.notes || ''))}
+
+          <!-- Stats -->
+          <div class="word-card-edit-toggle" onclick="toggleWordCardSection('wc-stats')">
+            <span>Stats & History</span>
+            <span>▼</span>
+          </div>
+          <div id="wc-stats" class="word-card-edit-section hidden">
+            <div class="word-card-line">
+              <span class="word-card-label">Stage</span>
+              <span class="word-card-value">${word.stage || 'seed'}</span>
+            </div>
+            <div class="word-card-line">
+              <span class="word-card-label">Waters</span>
+              <span class="word-card-value">${word.waters || 0}</span>
+            </div>
+            <div class="word-card-line">
+              <span class="word-card-label">Added</span>
+              <span class="word-card-value">${word.dateAdded || '—'}</span>
+            </div>
+            <div class="word-card-line">
+              <span class="word-card-label">Last watered</span>
+              <span class="word-card-value">${word.lastWatered || '—'}</span>
+            </div>
+          </div>
 
           <div class="word-card-divider"></div>
-          <div class="word-card-section-title">Stats</div>
 
-          <div class="word-card-line">
-            <span class="word-card-label">Stage</span>
-            <span class="word-card-value">${word.stage || 'seed'}</span>
-          </div>
-          <div class="word-card-line">
-            <span class="word-card-label">Waters</span>
-            <span class="word-card-value">${word.waters || 0}</span>
-          </div>
-          <div class="word-card-line">
-            <span class="word-card-label">Added</span>
-            <span class="word-card-value">${word.dateAdded || '—'}</span>
-          </div>
-          <div class="word-card-line">
-            <span class="word-card-label">Last watered</span>
-            <span class="word-card-value">${word.lastWatered || '—'}</span>
-          </div>
-
-          <div class="word-card-divider"></div>
+          <!-- 4. CONNECTIONS & BRANCHES -->
           <div class="word-card-section-title">Connections</div>
-
           <div class="word-card-connections">
             ${connections.length ? connections.map(c => `
               <span class="connection-pill-wrap">
                 <button class="connection-pill" onclick="openWordCard('${c.id}')">
                   ${LANGUAGES[c.language].flag} ${escapeHtml(c.word)}
                 </button>
-                ${admin ? `<button class="connection-pill-delete"
-                                    onclick="event.stopPropagation(); disconnectWord('${word.id}', '${c.id}')"
-                                    title="Remove connection">×</button>` : ''}
+                ${admin ? `<button class="connection-pill-delete" onclick="event.stopPropagation(); disconnectWord('${word.id}', '${c.id}')">×</button>` : ''}
               </span>
             `).join('') : '<span class="word-card-empty">— none yet —</span>'}
           </div>
 
-          <div class="word-card-divider"></div>
           <div class="word-card-section-title">Branches</div>
-
           <div class="word-card-branch-list">
             ${branches.length ? branches.map(b => `
               <div class="word-card-branch-item">
                 <button class="connection-pill" onclick="openWordCard('${b.id}')">
                   ${LANGUAGES[b.language].flag} ${escapeHtml(b.word)}
                 </button>
-                ${admin ? `<button class="connection-pill-delete"
-                                    onclick="event.stopPropagation(); removeBranch('${word.id}', '${b.id}')"
-                                    title="Remove branch">×</button>` : ''}
+                ${admin ? `<button class="connection-pill-delete" onclick="event.stopPropagation(); removeBranch('${word.id}', '${b.id}')">×</button>` : ''}
               </div>
             `).join('') : '<span class="word-card-empty">— none yet —</span>'}
           </div>
@@ -1826,6 +1843,10 @@ function openWordCard(id) {
 
    modal.classList.remove('hidden');
   setTimeout(() => drawWordCardTree(word, parent), 60);
+}
+function toggleWordCardSection(sectionId) {
+  const el = document.getElementById(sectionId);
+  if (el) el.classList.toggle('hidden');
 }
 
 function navigateWordCard(direction) {
@@ -2268,6 +2289,8 @@ function toggleFavorite(id) {
   word.favorite = !word.favorite;
   saveData(DATA);
   openWordCard(id);
+  
+  if (typeof updateCoverPage === 'function') updateCoverPage();
 }
 
 function removeBranch(parentId, childId) {

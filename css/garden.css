@@ -593,7 +593,9 @@
   flex: 1;
   overflow: hidden;
   min-height: 500px;
+  max-height: 80vh; 
 }
+
 
 .word-card-left {
   position: relative;

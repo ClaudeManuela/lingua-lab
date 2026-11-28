@@ -579,8 +579,10 @@ korWords.forEach((w, i) => {
    saveData(DATA);
   upsertLog(dateStr, entry);
   DATA = recalculateAll();
-  updateCoverPage();
-  updateTOCPage();
+   if (typeof updateCoverPage === 'function') updateCoverPage();
+  if (typeof updateTOCPage === 'function') updateTOCPage();
+  if (typeof refreshCoverAvatar === 'function') refreshCoverAvatar(); 
+  
   alert('✅ Entry saved. Totals updated.');
   closeLogForm();
 }

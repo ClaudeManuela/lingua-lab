@@ -1432,11 +1432,26 @@ function updateCoverPage() {
 }
 
 function getFavouriteWord(data) {
+  // Find all favorite words
+  const favs = data.vocabulary.filter(w => w.favorite);
+  
+  if (favs.length > 0) {
+    // Sort them by dateAdded or lastWatered to get the most recent one
+    // Here, we'll just grab the last one in the filtered array
+    const latest = favs[favs.length - 1];
+    return { 
+      korean: formatClusterInline(latest) || latest.word, 
+      meaning: latest.meaning || 'No meaning' 
+    };
+  }
+  
+  // Fallback to the old array if it exists
   if (data.favouriteWords && data.favouriteWords.length) {
     const latest = data.favouriteWords[data.favouriteWords.length - 1];
     return { korean: latest.korean, meaning: latest.meaning };
   }
-  return { korean: '—', meaning: 'Add one from the notes section' };
+  
+  return { korean: '—', meaning: 'Add one from the garden' };
 }
 
 // ─── TOC PAGE UPDATE ─────────────────────────
