@@ -527,7 +527,8 @@ function drawMethodRecallChart(canvas) {
   // 1. Get Flashcard Recall from Daily Logs
   DATA.dailyLogs.forEach(log => {
     (log.sessions || []).forEach(s => {
-      if (s.activity === 'Flashcard Study' && s.notes) {
+      // Look for the flashcard session notes
+      if (s.notes && s.notes.includes('cards') && s.notes.includes('knew')) {
         const match = s.notes.match(/(\d+) cards, (\d+) knew/);
         if (match) {
           const cards = parseInt(match[1]);
@@ -541,8 +542,8 @@ function drawMethodRecallChart(canvas) {
   // 2. Get Palace Recall from Daily Logs
   DATA.dailyLogs.forEach(log => {
     (log.sessions || []).forEach(s => {
-      if (s.activity === 'Memory Palace' && s.notes) {
-        // Notes look like: "Palace Test (random): Bathroom, 10 items, 100% accuracy"
+      // Look for the "Palace ... accuracy" string in notes
+      if (s.notes && s.notes.includes('Palace')) {
         const match = s.notes.match(/(\d+)% accuracy/);
         if (match) {
           palaceRecall.push(parseInt(match[1]));
@@ -567,8 +568,8 @@ function drawMethodRecallChart(canvas) {
         label: 'Average Recall Rate (%)',
         data: [avgFlashcard, avgPalace],
         backgroundColor: [
-          'rgba(153, 102, 255, 0.6)', // Flashcard Purple
-          'rgba(75, 192, 192, 0.6)'   // Palace Teal
+          'rgba(153, 102, 255, 0.7)', // Flashcard Purple
+          'rgba(75, 192, 192, 0.7)'   // Palace Teal
         ],
         borderColor: [
           'rgb(153, 102, 255)',
@@ -590,7 +591,6 @@ function drawMethodRecallChart(canvas) {
     }
   });
 }
-
 //Control Variables
 function drawControlChart(canvas) {
   const logs = [...DATA.dailyLogs].sort((a, b) => new Date(a.date) - new Date(b.date));
