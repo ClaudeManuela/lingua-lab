@@ -487,110 +487,76 @@ creating new palace rooms ez: add as variable, design on canva, upload to assets
 
 const PALACE_ROOMS = [
   {
-    id: 'market',
-    name: 'Market',
-    theme: 'market',
-    icon: '🛒',
-    background: 'assets/palace/market.png',
-    placeholderColor: '#c9a87c'
-  },
-  {
     id: 'school',
     name: 'School',
     theme: 'school',
     icon: '🎓',
-    background: 'assets/palace/school.png',
-    placeholderColor: '#a8c8e8'
+    levels: [
+      { name: 'Classroom', background: 'assets/palace/school.png', color: '#a8c8e8' },
+      { name: 'Schedule', background: 'assets/palace/school-schedule.png', color: '#b8d8f8' },
+      { name: 'Map', background: 'assets/palace/school-map.png', color: '#c8e8f8' }
+    ]
   },
   {
-    id: 'bedroom',
-    name: 'Bedroom',
-    theme: 'home',
-    icon: '🛏',
-    background: 'assets/palace/bedroom.png',
-    placeholderColor: '#e8c8d8'
+    id: 'market', name: 'Market', theme: 'market', icon: '🛒',
+    levels: [{ name: 'Market', background: 'assets/palace/market.png', color: '#c9a87c' }]
   },
   {
-    id: 'bathroom',
-    name: 'Bathroom',
-    theme: 'bathroom',
-    icon: '🚿',
-    background: 'assets/palace/bathroom.png',
-    placeholderColor: '#a8e8e0'
+    id: 'weather', name: 'Weather', theme: 'weather', icon: '🌤',
+    levels: [{name: 'Weather', background: 'assets/palace/weather.png', color: '#c9e8f8'}]
   },
   {
-    id: 'store',
-    name: 'Store',
-    theme: 'store',
-    icon: '�',
-    background: 'assets/palace/store.png',
-    placeholderColor: '#e8d4a8'
+    id: 'bedroom', name: 'Bedroom', theme: 'home', icon: '🛏',
+    levels: [{ name: 'Bedroom', background: 'assets/palace/bedroom.png', color: '#e8c8d8' }]
   },
   {
-    id: 'closet',
-    name: 'Closet',
-    theme: 'clothing',
-    icon: '👗',
-    background: 'assets/palace/closet.png',
-    placeholderColor: '#d9a8c8',
+    id: 'bathroom', name: 'Bathroom', theme: 'bathroom', icon: '🚿',
+    levels: [{ name: 'Bathroom', background: 'assets/palace/bathroom.png', color: '#a8e8e0' }]
   },
   {
-    id: 'numbers',
-    name: 'Numbers',
-    theme: 'numbers',
-    icon: '🔢',
-    background: 'assets/palace/numbers.png',
-    placeholderColor: '#a8d9c8',
+    id: 'store', name: 'Store', theme: 'store', icon: '🛍️',
+    levels: [{ name: 'Store', background: 'assets/palace/store.png', color: '#e8d4a8' }]
   },
   {
-    id: 'colors',
-    name: 'Colors',
-    theme: 'colors',
-    icon: '🎨',
-    background: 'assets/palace/colors.png',
-    placeholderColor: '#d9a8c5',
+    id: 'closet', name: 'Closet', theme: 'clothing', icon: '👗',
+    levels: [{ name: 'Closet', background: 'assets/palace/closet.png', color: '#d9a8c8' }]
   },
   {
-    id: 'art',
-    name: 'Art',
-    theme: 'art',
-    icon: '🖌️',
-    background: 'assets/palace/art.png',
-    placeholderColor: '#f9a2c2',
+    id: 'numbers', name: 'Numbers', theme: 'numbers', icon: '🔢',
+    levels: [{ name: 'Numbers', background: 'assets/palace/numbers.png', color: '#a8d9c8' }]
   },
   {
-    id: 'body',
-    name: 'Body',
-    theme: 'body',
-    icon: '🤸‍♀️​',
-    background: 'assets/palace/body.png',
-    placeholderColor: '#994229'
+    id: 'colors', name: 'Colors', theme: 'colors', icon: '🎨',
+    levels: [{ name: 'Colors', background: 'assets/palace/colors.png', color: '#d9a8c5' }]
   },
   {
-    id: 'animals',
-    name: 'Animals',
-    theme: 'animals',
-    icon: '🐈',
-    background: 'assets/palace/animals.png',
-    placeholderColor: '#f2a82a'
+    id: 'art', name: 'Art', theme: 'art', icon: '🖌️',
+    levels: [{ name: 'Art', background: 'assets/palace/art.png', color: '#f9a2c2' }]
   },
   {
-    id: 'nature',
-    name: 'Nature',
-    theme: 'nature',
-    icon: '🍀',
-    background: 'assets/palace/nature.png',
-    placeholderColor: '#097738'
+    id: 'body', name: 'Body', theme: 'body', icon: '🤸‍♀️',
+    levels: [{ name: 'Body', background: 'assets/palace/body.png', color: '#994229' }]
   },
-{
-  id: 'events',
-  name: 'Events',
-  theme: 'events',
-  icon: '📅',
-  background: 'assets/palace/events.png',
-  placeholderColor: '#f7d0eb'
-}
-  
+  {
+    id: 'animals', name: 'Animals', theme: 'animals', icon: '🐈',
+    levels: [
+      { name: 'Pets', background: 'assets/palace/animals-pets.png', color: '#f2a82a' },
+      { name: 'Farm', background: 'assets/palace/animals-farm.png', color: '#f2b82a' },
+      { name: 'Wild', background: 'assets/palace/animals-wild.png', color: '#f2c82a' }
+    ]
+  },
+  {
+    id: 'nature', name: 'Nature', theme: 'nature', icon: '🍀',
+    levels: [{ name: 'Nature', background: 'assets/palace/nature.png', color: '#097738' }]
+  },
+  {
+    id: 'events', name: 'Events', theme: 'events', icon: '📅',
+    levels: [{ name: 'Events', background: 'assets/palace/events.png', color: '#f7d0eb' }]
+  },
+  {
+    id: 'places', name: 'Places', theme: 'places', icon: '🗺️',
+    levels: [{ name: 'Places', background: 'assets/palace/places.png', color:'#c7d0eb' }]
+  }
 ];
 
 const PALACE_ROOM_MAP = Object.fromEntries(PALACE_ROOMS.map(r => [r.id, r]));
@@ -603,15 +569,15 @@ const SLOT_COLORS = [
   '#c73e5c', // red
   '#5a7fb5', // blue
   '#d97b7b', // coral
-  '#5a3a2a', // brown
-  '#2a2520'  // ink
+  '#e3a3d2', // pink
+  '#70d9e9'  // cyan
 ];
 
 // Language slug → flag, for gap markers
 const PALACE_LANGS = ['korean', 'portuguese', 'italian', 'arabic', 'japanese', 'spanish'];
 
 /* ============================================================
-   SECTION 3: STATE + PERSISTENCE  (from data.js)
+   SECTION 3: STATE + PERSISTENCE 
    getDefaultData() returns the default structure for a new user
    migrateData() updates an old data object to the latest structure
    ============================================================ */
@@ -739,20 +705,37 @@ function migrateData(data) {
       }
       PALACE_ROOMS.forEach(room => {
         if (!data.palaceRooms[room.id]) {
-          data.palaceRooms[room.id] = { slots: [] };
+          data.palaceRooms[room.id] = { slots: [], levelSlots: {} };
         }
-        if (!Array.isArray(data.palaceRooms[room.id].slots)) {
-          data.palaceRooms[room.id].slots = [];
+
+        const roomData = data.palaceRooms[room.id];
+        if (!Array.isArray(roomData.slots)) roomData.slots = [];
+
+        if (!roomData.levelSlots || typeof roomData.levelSlots !== 'object') {
+          roomData.levelSlots = {};
         }
-        // Sanitize slot fields
-        data.palaceRooms[room.id].slots.forEach(s => {
-          if (!s.id) s.id = 'slot-' + Math.random().toString(36).slice(2, 10);
-          if (!s.label) s.label = 'Slot';
-          if (typeof s.x !== 'number') s.x = 50;
-          if (typeof s.y !== 'number') s.y = 50;
-          if (!s.color) s.color = SLOT_COLORS[0];
-          if (!s.words || typeof s.words !== 'object') s.words = {};
+
+        // Existing saves belong to the first level. New slots are stored separately per level.
+        if (!Array.isArray(roomData.levelSlots['0']) && roomData.slots.length) {
+          roomData.levelSlots['0'] = roomData.slots;
+        }
+
+        room.levels.forEach((level, levelIndex) => {
+          if (!Array.isArray(roomData.levelSlots[String(levelIndex)])) {
+            roomData.levelSlots[String(levelIndex)] = [];
+          }
+
+          roomData.levelSlots[String(levelIndex)].forEach(s => {
+            if (!s.id) s.id = 'slot-' + Math.random().toString(36).slice(2, 10);
+            if (!s.label) s.label = 'Slot';
+            if (typeof s.x !== 'number') s.x = 50;
+            if (typeof s.y !== 'number') s.y = 50;
+            if (!s.color) s.color = SLOT_COLORS[0];
+            if (!s.words || typeof s.words !== 'object') s.words = {};
+          });
         });
+
+        roomData.slots = roomData.levelSlots['0'];
       });
       // Garden theme regions
         if (!data.gardenThemeRegions || typeof data.gardenThemeRegions !== 'object') {

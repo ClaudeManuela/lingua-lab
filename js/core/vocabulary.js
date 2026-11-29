@@ -140,79 +140,6 @@ function renderVocabSidebar() {
   if (!sidebar) return;
   const admin = isEditable();
   
-    sidebar.innerHTML = `
-    <h2 class="garden-sidebar-h2">Vocabulary</h2>
-    
-    <!-- 1. ACTIONS (Moved to top) -->
-    <div class="garden-sidebar-section" id="vocab-mode-actions">
-      <div class="garden-sidebar-title">Actions</div>
-      <div class="garden-sidebar-actions" id="vocab-actions-list"></div>
-    </div>
-
-    <!-- 2. STUDY HISTORY -->
-    <div class="garden-sidebar-section">
-      <div class="garden-sidebar-title">Study History</div>
-      <div id="study-history-list"></div>
-    </div>
-
-    <!-- 3. THEMES -->
-    <div class="garden-sidebar-section">
-      <div class="garden-sidebar-title">Themes</div>
-      <div id="theme-clusters-list"></div>
-    </div>
-  `;
-
-
-  // 2. History
-  const sessions = DATA.studySessions || [];
-  const recent = [...sessions].reverse();
-  const displaySessions = showFullHistory ? recent : recent.slice(0, 5);
-  
-  document.getElementById('study-history-list').innerHTML = `
-    ${displaySessions.map(s => `
-      <div class="garden-sidebar-row" style="font-size:0.65rem;">
-        <span>${s.date}</span>
-        <strong>${s.wordsReviewed} cards</strong>
-      </div>
-    `).join('')}
-    ${!showFullHistory && recent.length > 5 ? `
-      <button class="add-btn small" style="margin-top:0.5rem; width:100%;" onclick="toggleFullHistory()">Show All (${recent.length})</button>
-    ` : ''}
-    ${showFullHistory && recent.length > 5 ? `
-      <button class="add-btn small" style="margin-top:0.5rem; width:100%;" onclick="toggleFullHistory()">Show Less</button>
-    ` : ''}
-  `;
-
-  // 3. Summary
-  const words = DATA.vocabulary || [];
-  document.getElementById('garden-summary-list').innerHTML = `
-    <div class="garden-sidebar-row"><span>Total words</span><strong>${words.length}</strong></div>
-    <div class="garden-sidebar-row theme-sidebar-row" onclick="jumpToIncomplete()" style="color: var(--danger);">
-      <span>⚠ Incomplete words</span>
-      <strong>${words.filter(isIncompleteWord).length}</strong>
-    </div>
-  `;
-
-  // 4. Actions
-  const actions = document.getElementById('vocab-actions-list');
-  actions.innerHTML = admin ? `
-    <button onclick="openStudyMode()">Study</button>
-    <button onclick="openAddWordsModal()">+ Add Words</button>
-    <button onclick="openBackfillModal()">Backfill</button>
-    <button onclick="toggleGardenEditMode()" class="${gardenEditMode ? 'active' : ''}">
-      ${gardenEditMode ? '✓ Done editing' : '🗺️ Edit Garden'}
-    </button>
-    <button onclick="openBulkEditModal()">✏️ Bulk Edit Incomplete</button>
-        <button onclick="openBulkFormsModal()">📝 Bulk Edit Forms</button>
-    <button onclick="findAndFixDuplicates()" style="margin-top: 1rem; background: var(--danger); color: white;">⚠ Find Duplicates</button>
-  ` : '';
-}
-
-function renderVocabSidebar() {
-  const sidebar = document.getElementById('vocab-sidebar');
-  if (!sidebar) return;
-  const admin = isEditable();
-  
   // 1. Build the HTML structure (Actions FIRST, then History)
   sidebar.innerHTML = `
     <h2 class="garden-sidebar-h2">Vocabulary</h2>
@@ -1433,7 +1360,6 @@ function findAndFixDuplicates() {
     return;
   }
 
-  // Show prompt with options
   let msg = `Found ${duplicates.length} duplicate words:\n\n`;
   duplicates.slice(0, 10).forEach(d => {
     msg += `• ${d.primary.word} (${d.primary.language})\n`;
@@ -1601,8 +1527,12 @@ function getWordTypeOptions() {
 // ═══════════════════════════════════════════════
 
 function toggleWordCardEdit() {
+  if (typeof isEditable === 'function' && !isEditable()) return;
+
+  const modal = document.getElementById('word-card-modal');
+  const id = modal?.dataset.wordId;
+
   wordCardEditMode = !wordCardEditMode;
-  const id = document.getElementById('word-card-modal')?.dataset.wordId;
   if (id) openWordCard(id);
 }
 
@@ -1619,7 +1549,7 @@ function openWordCard(id) {
   if (!word) return;
 
   const meta = LANGUAGES[word.language];
-  const admin = isEditable();
+  const admin = typeof isEditable === 'function' ? isEditable() : false;
   const content = document.getElementById('word-card-content');
   const modal = document.getElementById('word-card-modal');
   const typeOptions = getWordTypeOptions();
@@ -1735,9 +1665,11 @@ function openWordCard(id) {
 
           <!-- 1. DETAILS (Always visible) -->
           <div class="word-card-section-title">Details</div>
+          ${renderWordCardField(word, editing, 'Word', 'word', escapeHtml(word.word || '—'))}
           ${renderWordCardField(word, editing, 'Meaning', 'meaning', escapeHtml(word.meaning || '—'))}
           ${renderWordCardSelect(word, editing, 'Type', 'wordType', typeOptions, word.wordType)}
           ${renderWordCardThemeSelect(word, editing, word.theme)}
+          ${renderWordCardField(word, editing, 'Reading', 'reading', escapeHtml(word.reading || '—'))}
 
           <!-- 2. FORMS (Only for gendered languages) -->
           ${languageHasGender(word.language) ? renderWordCardFormsSection(word, editing, admin) : ''}
@@ -1752,7 +1684,6 @@ function openWordCard(id) {
             <span>▼</span>
           </div>
           <div id="wc-more" class="word-card-edit-section hidden">
-            ${renderWordCardField(word, editing, 'Reading', 'reading', escapeHtml(word.reading || '—'))}
             ${renderWordCardTextarea(word, editing, 'Notes', 'notes', escapeHtml(word.notes || ''))}
           </div>
 
@@ -2271,7 +2202,6 @@ function waterWord(id) {
       if (imgEl) imgEl.src = PLANT_IMAGES[type][stageIndex];
     }
     
-    // --- THIS IS THE PART THAT WAS CAUSING THE ERROR ---
     if (can) can.classList.remove('pouring');
     
     const currentFloatingWord = document.getElementById('plant-pulse-word');
@@ -2306,21 +2236,6 @@ function removeBranch(parentId, childId) {
   openWordCard(parentId);
 }
 
-function removeConnection(aId, bId) {
-  if (!isEditable()) return;
-  if (!confirm('Remove this connection?')) return;
-  const a = DATA.vocabulary.find(w => w.id === aId);
-  const b = DATA.vocabulary.find(w => w.id === bId);
-  if (a) a.connections = (a.connections || []).filter(id => id !== bId);
-  if (b) b.connections = (b.connections || []).filter(id => id !== aId);
-  saveData(DATA);
-  openWordCard(aId);
-  renderGarden();
-}
-
-// ═══════════════════════════════════════════════
-// BRANCH FORM
-// ═══════════════════════════════════════════════
 
 // ═══════════════════════════════════════════════
 // BRANCH FORM
@@ -3653,7 +3568,7 @@ let studyFlipped = false;
 
 const STAGE_LABELS = {
   seed: 'Seed', sprout: 'Sprout', seedling: 'Seedling',
-  sapling: 'Sapling', trunk: 'Trunk', flowering: 'Flowering'
+  sapling: 'Sapling', trunk: 'Trunk', flowering: 'Flowering', mature: 'Mature'
 };
 
 // ─── ENTRY POINT ─────────────────────────────
@@ -4338,6 +4253,7 @@ function setStudyThemeFilter(slug) {
    ============================================ */
 
 // ─── MODULE STATE ────────────────────────────
+let palaceCurrentLevel = 0;
 let palaceCurrentRoom = null;
 let palaceEditMode = false;
 let palaceAddingSlot = false;
@@ -4351,6 +4267,41 @@ let palaceTick = 0;
 let palaceMobileFullscreen = false;
 let palaceFullscreenPrompted = false;
 let palaceConfirmAbandonPending = false;
+
+function getPalaceLevelSlots(roomId = palaceCurrentRoom, levelIndex = palaceCurrentLevel) {
+  const roomData = DATA.palaceRooms?.[roomId];
+  if (!roomData) return [];
+
+  if (!roomData.levelSlots || typeof roomData.levelSlots !== 'object') {
+    roomData.levelSlots = {};
+  }
+
+  const key = String(levelIndex);
+  if (!Array.isArray(roomData.levelSlots[key])) {
+    roomData.levelSlots[key] = key === '0' && Array.isArray(roomData.slots)
+      ? roomData.slots
+      : [];
+  }
+  return roomData.levelSlots[key];
+}
+
+function getPalaceCurrentRoomData() {
+  const roomData = DATA.palaceRooms?.[palaceCurrentRoom];
+  if (!roomData) return { slots: [] };
+  return { ...roomData, slots: getPalaceLevelSlots(palaceCurrentRoom) };
+}
+
+function setPalaceLevel(levelIndex) {
+  clearPalaceTimer();
+  palaceStudySession = null;
+  palaceTick = 0;
+  palacePickerState = null;
+  palaceAutoAssignState = null;
+  palaceSelectedSlotId = null;
+  palaceSetupModalOpen = false;
+  palaceCurrentLevel = levelIndex;
+  renderPalace();
+}
 
 // ─── ENTRY POINT ─────────────────────────────
 function renderPalace(targetId = 'vocab-content') {
@@ -4374,6 +4325,7 @@ function openPalaceRoom(roomId) {
   palaceFullscreenPrompted = false;
 
   palaceCurrentRoom = roomId;
+  palaceCurrentLevel = 0; 
   palaceEditMode = isEditable();
   palaceSelectedSlotId = null;
   renderPalace();
@@ -4399,8 +4351,9 @@ function closePalaceRoom() {
 // ─── ROOM PICKER ─────────────────────────────
 function renderPalacePicker(container) {
   const cards = PALACE_ROOMS.map(room => {
-    const data = DATA.palaceRooms[room.id] || { slots: [] };
+    const data = { ...DATA.palaceRooms[room.id], slots: getPalaceLevelSlots(room.id, 0) };
     const totalSlots = data.slots.length;
+    const hasLevels = room.levels && room.levels.length > 1;
 
     const perLang = PALACE_LANGS.map(lang => {
       const filled = data.slots.filter(s => s.words && s.words[lang]).length;
@@ -4413,9 +4366,9 @@ function renderPalacePicker(container) {
 
     return `
       <div class="palace-room-card" onclick="openPalaceRoom('${room.id}')">
-        <div class="palace-room-thumb" style="background: ${room.placeholderColor};">
+        <div class="palace-room-thumb" style="background: ${room.levels[0].color};">
           <div class="palace-room-thumb-icon">${room.icon}</div>
-          <div class="palace-room-thumb-count">${totalSlots} slot${totalSlots === 1 ? '' : 's'}</div>
+          <div class="palace-room-thumb-count">${totalSlots} slot${totalSlots === 1 ? '' : 's'}${hasLevels ? ` · ${room.levels.length} levels` : ''}</div>
         </div>
         <div class="palace-room-card-body">
           <div class="palace-room-name">${room.name}</div>
@@ -4450,14 +4403,33 @@ function renderPalacePicker(container) {
 function renderPalaceRoom(container, roomId) {
   const room = PALACE_ROOM_MAP[roomId];
   if (!room) { closePalaceRoom(); return; }
-  const data = DATA.palaceRooms[roomId] || { slots: [] };
+  
+  const data = getPalaceCurrentRoomData();
   const admin = isEditable();
   const showEditPanels = palaceEditMode && admin;
+  
+  // Get the current level
+  const currentLevelData = room.levels[palaceCurrentLevel] || room.levels[0];
 
   const slotsWithWords = data.slots.filter(s =>
     s.words && Object.keys(s.words).length > 0
   );
   const canStudy = slotsWithWords.length >= 1;
+
+  // Build Level Switcher
+  let levelSwitcher = '';
+  if (room.levels.length > 1) {
+    levelSwitcher = `
+      <div class="palace-level-switcher" style="margin-top: 0.5rem; display: flex; gap: 0.5rem; justify-content: center;">
+        ${room.levels.map((lvl, idx) => `
+          <button class="palace-btn ${idx === palaceCurrentLevel ? 'active' : ''}" 
+                  onclick="setPalaceLevel(${idx})">
+            ${lvl.name}
+          </button>
+        `).join('')}
+      </div>
+    `;
+  }
 
   container.innerHTML = `
     <div class="palace-room-view">
@@ -4478,10 +4450,10 @@ function renderPalaceRoom(container, roomId) {
           </button>
         </div>
       </div>
-
+      ${levelSwitcher}
       ${showEditPanels
-        ? renderPalaceEditLayout(room, data)
-        : renderPalaceStudyLayout(room, data)
+        ? renderPalaceEditLayout(room, data, currentLevelData)
+        : renderPalaceStudyLayout(room, data, currentLevelData)
       }
     </div>
   `;
@@ -4530,25 +4502,25 @@ function togglePalaceEdit() {
   renderPalace();
 }
 
-// ─── EDIT LAYOUT (3 columns) ─────────────────
-function renderPalaceEditLayout(room, data) {
+// ─── EDIT LAYOUT ─────────────────
+function renderPalaceEditLayout(room, data, levelData) {
   return `
     <div class="palace-edit-layout">
       ${renderPalaceWordsPanel(room, data)}
-      ${renderPalaceScenePanel(room, data, true)}
+      ${renderPalaceScenePanel(room, data, true, levelData)}
       ${renderPalaceSlotsPanel(room, data)}
     </div>
     ${renderPalaceMobileDrawer(room, data, true)}
   `;
 }
 
-function renderPalaceStudyLayout(room, data) {
+function renderPalaceStudyLayout(room, data, levelData) {
   const abandonModal = renderPalaceAbandonModal();
 
   if (isPalaceMobile() && palaceMobileFullscreen && palaceStudySession) {
     return `
       <div class="palace-study-layout fullscreen">
-        ${renderPalaceScenePanel(room, data, false)}
+        ${renderPalaceScenePanel(room, data, false, levelData)}
         <div class="palace-fullscreen-task">
           ${renderPalaceSessionRunning()}
         </div>
@@ -4560,10 +4532,9 @@ function renderPalaceStudyLayout(room, data) {
   if (isPalaceMobile()) {
     return `
       <div class="palace-study-layout mobile">
-        ${renderPalaceScenePanel(room, data, false)}
+        ${renderPalaceScenePanel(room, data, false, levelData)}
       </div>
       ${renderPalaceMobileStudyDrawer(room, data)}
-      ${renderPalaceSetupModal()}
       ${renderPalaceFullscreenPrompt()}
       ${abandonModal}
     `;
@@ -4571,13 +4542,14 @@ function renderPalaceStudyLayout(room, data) {
 
   return `
     <div class="palace-study-layout">
-      ${renderPalaceScenePanel(room, data, false)}
+      ${renderPalaceScenePanel(room, data, false, levelData)}
       ${renderPalaceTaskPanel()}
     </div>
     ${renderPalaceMobileDrawer(room, data, false)}
     ${abandonModal}
   `;
 }
+
 
 // ─── LEFT PANEL — WORDS FOR SELECTED SLOT ────
 function renderPalaceWordsPanel(room, data) {
@@ -4646,7 +4618,7 @@ function renderPalaceWordRow(slot, lang) {
 }
 
 // ─── MIDDLE PANEL — SCENE ────────────────────
-function renderPalaceScenePanel(room, data, editing) {
+function renderPalaceScenePanel(room, data, editing, levelData) {
   const sessionSlotsHtml = palaceStudySession && !palaceStudySession.complete
     ? renderPalaceSlotsSession(data.slots, palaceStudySession)
     : renderPalaceSlots(data.slots, editing, palaceSelectedSlotId);
@@ -4656,7 +4628,7 @@ function renderPalaceScenePanel(room, data, editing) {
       ${renderPalaceFullscreenPrompt()}
       <div class="palace-scene-wrap" id="palace-scene-wrap">
         <div class="palace-scene" id="palace-scene"
-             style="background-image: url('${room.background}'); background-color: ${room.placeholderColor};"
+             style="background-image: url('${levelData.background}'); background-color: ${levelData.color};"
              onclick="onPalaceSceneClick(event)">
           ${sessionSlotsHtml}
         </div>
@@ -4836,7 +4808,7 @@ function closePalaceSetupModal() {
 function renderPalaceSetupModal() {
   if (!palaceSetupModalOpen) return '';
   const room = PALACE_ROOM_MAP[palaceCurrentRoom];
-  const data = DATA.palaceRooms[palaceCurrentRoom];
+  const data = getPalaceCurrentRoomData();
   if (!room || !data) return '';
   return `
     <div class="palace-picker-overlay" onclick="if (event.target === this) closePalaceSetupModal()">
@@ -4912,7 +4884,7 @@ function setPalaceMobileTab(tab) {
   });
   const content = document.getElementById('palace-drawer-content');
   if (!content) return;
-  const data = DATA.palaceRooms[palaceCurrentRoom] || { slots: [] };
+  const data = getPalaceCurrentRoomData();
   const room = PALACE_ROOM_MAP[palaceCurrentRoom];
   content.innerHTML = tab === 'slots'
     ? renderPalaceMobileSlotsContent(room, data)
@@ -4956,7 +4928,7 @@ function onPalaceSceneClick(event) {
 }
 
 function createPalaceSlot(roomId, x, y) {
-  const data = DATA.palaceRooms[roomId];
+  const data = getPalaceCurrentRoomData();
   if (!data) return;
 
   const label = prompt('Slot label (English, e.g., "Counter"):', '');
@@ -4969,7 +4941,8 @@ function createPalaceSlot(roomId, x, y) {
     color: SLOT_COLORS[data.slots.length % SLOT_COLORS.length],
     words: {}
   };
-  data.slots.push(slot);
+  const roomData = DATA.palaceRooms[roomId];
+  roomData.levelSlots[String(palaceCurrentLevel)].push(slot);
   palaceSelectedSlotId = slot.id;
   saveData(DATA);
   renderPalace();
@@ -4978,9 +4951,9 @@ function createPalaceSlot(roomId, x, y) {
 function deletePalaceSlot(slotId) {
   if (!isEditable()) return;
   if (!confirm('Delete this slot?')) return;
-  const data = DATA.palaceRooms[palaceCurrentRoom];
+  const data = getPalaceCurrentRoomData();
   if (!data) return;
-  data.slots = data.slots.filter(s => s.id !== slotId);
+  data.slots.splice(data.slots.findIndex(s => s.id === slotId), 1);
   if (palaceSelectedSlotId === slotId) palaceSelectedSlotId = null;
   saveData(DATA);
   renderPalace();
@@ -4988,7 +4961,7 @@ function deletePalaceSlot(slotId) {
 
 function updatePalaceSlotField(slotId, key, value) {
   if (!isEditable()) return;
-  const data = DATA.palaceRooms[palaceCurrentRoom];
+  const data = getPalaceCurrentRoomData();
   if (!data) return;
   const slot = data.slots.find(s => s.id === slotId);
   if (!slot) return;
@@ -5033,7 +5006,7 @@ document.addEventListener('mouseup', () => {
   palaceDragState = null;
 
   if (typeof lastX === 'number' && typeof lastY === 'number') {
-    const data = DATA.palaceRooms[palaceCurrentRoom];
+    const data = getPalaceCurrentRoomData();
     if (!data) return;
     const slot = data.slots.find(s => s.id === slotId);
     if (!slot) return;
@@ -5174,7 +5147,7 @@ function renderPalacePickerResults() {
 function assignPalaceWord(wordId) {
   if (!isEditable() || !palacePickerState) return;
   const { slotId, lang } = palacePickerState;
-  const room = DATA.palaceRooms[palaceCurrentRoom];
+  const room = getPalaceCurrentRoomData();
   if (!room) return;
   const slot = room.slots.find(s => s.id === slotId);
   if (!slot) return;
@@ -5197,7 +5170,7 @@ function assignPalaceWord(wordId) {
 
 function unassignPalaceWord(slotId, lang) {
   if (!isEditable()) return;
-  const room = DATA.palaceRooms[palaceCurrentRoom];
+  const room = getPalaceCurrentRoomData();
   if (!room) return;
   const slot = room.slots.find(s => s.id === slotId);
   if (!slot || !slot.words) return;
@@ -5268,7 +5241,7 @@ function renderPalaceAutoAssignPrompt() {
 function confirmAutoAssign() {
   if (!palaceAutoAssignState) return;
   const { slotId } = palaceAutoAssignState;
-  const room = DATA.palaceRooms[palaceCurrentRoom];
+  const room = getPalaceCurrentRoomData();
   if (!room) return;
   const slot = room.slots.find(s => s.id === slotId);
   if (!slot) return;
@@ -5333,7 +5306,7 @@ function openPalaceCreateWord() {
   DATA.vocabulary.push(newWord);
   saveData(DATA);
 
-  const roomData = DATA.palaceRooms[palaceCurrentRoom];
+  const roomData = getPalaceCurrentRoomData();
   const slot = roomData.slots.find(s => s.id === palacePickerState.slotId);
   if (slot) {
     slot.words = slot.words || {};
@@ -5412,33 +5385,6 @@ function renderPalaceSetupPanel(room, data, isModal = false) {
                  value="${Math.min(10, maxItems)}">
         </label>
 
-        <div id="palace-test-options" class="palace-task-test-options" hidden>
-          <div class="palace-task-subtitle">Test options</div>
-
-          <label class="palace-task-field">
-            <span>Order</span>
-            <select id="palace-setup-order">
-              <option value="ordered">Ordered — find them in sequence</option>
-              <option value="random" selected>Random — find them in any order</option>
-            </select>
-          </label>
-
-          <label class="palace-task-field">
-            <span>Timer</span>
-            <select id="palace-setup-timer">
-              <option value="untimed" selected>Untimed</option>
-              <option value="sprint">60-second sprint</option>
-            </select>
-          </label>
-
-          <label class="palace-task-field">
-            <span>Difficulty</span>
-            <select id="palace-setup-difficulty">
-              <option value="normal" selected>Normal — dots visible</option>
-              <option value="hard">Hard — dots hidden until found</option>
-            </select>
-          </label>
-        </div>
       </div>
 
       <div class="palace-task-actions">
@@ -5457,14 +5403,12 @@ function startPalaceSessionFromModal() {
 }
 
 function onPalaceModeChange() {
-  const mode = document.querySelector('input[name="palace-mode"]:checked')?.value;
-  const testOptions = document.getElementById('palace-test-options');
-  if (testOptions) testOptions.hidden = mode !== 'test';
+  // Test sessions use the standard random, untimed mode.
 }
 
 function onPalaceSetupLangChange() {
   const lang = document.getElementById('palace-setup-lang').value;
-  const data = DATA.palaceRooms[palaceCurrentRoom];
+  const data = getPalaceCurrentRoomData();
   if (!data) return;
   const count = data.slots.filter(s => s.words && s.words[lang]).length;
   const itemsInput = document.getElementById('palace-setup-items');
@@ -5479,7 +5423,7 @@ function startPalaceSessionFromSetup() {
   const language = document.getElementById('palace-setup-lang').value;
   const itemCount = Math.max(1, parseInt(document.getElementById('palace-setup-items').value) || 10);
 
-  const data = DATA.palaceRooms[palaceCurrentRoom];
+  const data = getPalaceCurrentRoomData();
   if (!data) return;
 
   const eligible = data.slots.filter(s => s.words && s.words[language]);
@@ -5495,21 +5439,13 @@ function startPalaceSessionFromSetup() {
   if (mode === 'learn') {
     startPalaceSession({ mode: 'learn', roomId: palaceCurrentRoom, language, items });
   } else {
-    const order = document.getElementById('palace-setup-order').value;
-    const timer = document.getElementById('palace-setup-timer').value;
-    const difficulty = document.getElementById('palace-setup-difficulty').value;
-
-    let testMode = 'test-random';
-    if (order === 'ordered') testMode = 'test-ordered';
-    if (timer === 'sprint') testMode = 'test-sprint';
-
     startPalaceSession({
-      mode: testMode,
+      mode: 'test-random',
       roomId: palaceCurrentRoom,
       language,
       items,
-      difficulty,
-      sprint: timer === 'sprint'
+      difficulty: 'normal',
+      sprint: false
     });
   }
 }
@@ -5641,8 +5577,29 @@ function completePalaceSession() {
 
   clearPalaceTimer();
   s.complete = true;
-  s.elapsedSeconds = palaceTick;
-  s.durationMinutes = Math.max(1, Math.round(Math.abs(palaceTick) / 60));
+
+  if (s.sprint && s.mode === 'test-sprint') {
+    s.elapsedSeconds = Math.max(0, 60 - palaceTick);
+
+    const resolvedSlotIds = new Set(s.results.map(r => r.slotId));
+    s.items.forEach(item => {
+      if (resolvedSlotIds.has(item.slotId)) return;
+      const word = DATA.vocabulary.find(w => w.id === item.wordId);
+      s.results.push({
+        slotId: item.slotId,
+        wordId: item.wordId,
+        grade: 0,
+        oldWaters: word ? (word.waters || 0) : 0,
+        newWaters: word ? (word.waters || 0) : 0,
+        oldStage: word?.stage || 'seed',
+        newStage: word?.stage || 'seed',
+        timeMs: 60000
+      });
+    });
+  } else {
+    s.elapsedSeconds = Math.max(0, palaceTick);
+  }
+  s.durationMinutes = Math.max(1, Math.round(s.elapsedSeconds / 60));
 
   const summary = buildPalaceSessionSummary(s);
   if (!Array.isArray(DATA.studySessions)) DATA.studySessions = [];
@@ -5664,15 +5621,16 @@ function buildPalaceSessionSummary(s) {
   const knew = s.results.filter(r => r.grade === 3).length;
   const almost = s.results.filter(r => r.grade === 2).length;
   const didntKnow = s.results.filter(r => r.grade === 1).length;
-  const found = s.results.filter(r => r.grade === 2).length;   // test correct
-  const missed = s.results.filter(r => r.grade === 0).length;  // test missed
+  const found = s.results.filter(r => r.grade === 2).length;
+  const missed = s.results.filter(r => r.grade === 0).length;
 
   const isLearn = s.mode === 'learn';
   const accuracy = isLearn
     ? (s.results.length ? Math.round(((knew + almost) / s.results.length) * 100) : 0)
     : (s.items.length ? Math.round((found / s.items.length) * 100) : 0);
 
-  const watersAdded = s.results.reduce((a, r) => a + (r.newWaters - r.oldWaters), 0);
+  const watersAdded = s.results.reduce((a, r) =>
+    a + Math.max(0, (r.newWaters || 0) - (r.oldWaters || 0)), 0);
 
   return {
     id: s.id,
@@ -5740,7 +5698,7 @@ function appendPalaceSessionToLog(s, summary) {
 
 function renderPalaceTaskPanel() {
   const room = PALACE_ROOM_MAP[palaceCurrentRoom];
-  const data = DATA.palaceRooms[palaceCurrentRoom];
+  const data = getPalaceCurrentRoomData();
   if (!room || !data) return '<div class="palace-task-panel"></div>';
 
   let content;
@@ -6066,7 +6024,7 @@ function handlePalaceTestSlotClick(slotId) {
 }
 
 function findWordIdForSlot(slotId) {
-  const data = DATA.palaceRooms[palaceCurrentRoom];
+  const data = getPalaceCurrentRoomData();
   if (!data) return null;
   const slot = data.slots.find(s => s.id === slotId);
   if (!slot || !slot.words) return null;
