@@ -414,27 +414,54 @@ function getLanguageSummary(data, slug) {
   const meta = LANGUAGES[slug];
   const target = meta.name.toLowerCase();
 
-  let totalMinutes = 0, sessionCount = 0, mediaMinutes = 0, mediaCount = 0, firstDate = null;
+  let totalMinutes = 0;
+  let sessionCount = 0;
+  let mediaMinutes = 0;
+  let mediaCount = 0;
+  let firstDate = null;
 
   (data.dailyLogs || []).forEach(log => {
-  (log.sessions || []).forEach(s => {
-    const audioLang = (s.language || '').toLowerCase();
-    const subLang = (s.subtitleLanguage || '').toLowerCase();
-    
-    if (audioLang === target) {
-      totalMinutes += s.splitTime ? (s.durationMinutes || 0) * 0.6 : (s.durationMinutes || 0);
-      sessionCount++;
-      if (!firstDate || new Date(log.date) < new Date(firstDate)) firstDate = log.date;
-    }
-    if (subLang === target && s.splitTime) {
-      totalMinutes += (s.durationMinutes || 0) * 0.4;
-      sessionCount++;
-      if (!firstDate || new Date(log.date) < new Date(firstDate)) firstDate = log.date;
-    }
-  });
+    // 1. Calculate Study Sessions
+    (log.sessions || []).forEach(s => {
+      const audioLang = (s.language || '').toLowerCase();
+      const subLang = (s.subtitleLanguage || '').toLowerCase();
+      
+      if (audioLang === target) {
+        totalMinutes += s.splitTime ? (s.durationMinutes || 0) * 0.6 : (s.durationMinutes || 0);
+        sessionCount++;
+        if (!firstDate || new Date(log.date) < new Date(firstDate)) firstDate = log.date;
+      }
+      if (subLang === target && s.splitTime) {
+        totalMinutes += (s.durationMinutes || 0) * 0.4;
+        sessionCount++;
+        if (!firstDate || new Date(log.date) < new Date(firstDate)) firstDate = log.date;
+      }
+    });
+
+    // 2. Calculate Media Consumption
+    (log.mediaConsumed || []).forEach(m => {
+      const audioLang = (m.language || '').toLowerCase();
+      const subLang = (m.subtitleLanguage || '').toLowerCase();
+      
+      if (audioLang === target || subLang === target) {
+        mediaMinutes += (m.durationMinutes || 0);
+        mediaCount++;
+        if (!firstDate || new Date(log.date) < new Date(firstDate)) firstDate = log.date;
+      }
+    });
   });
 
   return { totalMinutes, mediaMinutes, sessionCount, mediaCount, firstDate };
+}
+
+function formatHoursShort(minutes) {
+  if (!minutes) return '0h';
+  const totalMins = Math.round(minutes);
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
 }
 
 function getLanguageTests(data, slug) {
@@ -451,14 +478,6 @@ function getLanguageReflections(data, slug) {
     .sort((a, b) => new Date(b.date) - new Date(a.date));
 }
 
-function formatHoursShort(minutes) {
-  if (!minutes) return '0h';
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return `${m}m`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${m}m`;
-}
 
 function formatDateShort(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
