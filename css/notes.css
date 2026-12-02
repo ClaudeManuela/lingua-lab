@@ -1088,3 +1088,91 @@ body.dark-mode .note-link-highlight:hover {
   font-size: 0.75rem;
   margin-bottom: 0.5rem;
 }
+/* ═══ NEW JOURNAL SUMMARY BAR ═══ */
+.journal-summary-bar {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--bg-input);
+  border: 2px solid var(--border-main);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: var(--accent-ink);
+  margin-top: 0.5rem;
+  border-radius: 4px;
+}
+.journal-summary-bar:hover {
+  background: var(--accent-ice);
+}
+.journal-details.hidden {
+  display: none;
+}
+
+/* ═══ LITERATURE QUOTE BLOCKS ═══ */
+.quote-editor-block {
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+}
+
+/* Color-coded Z-index borders */
+.note-card[style*="var(--accent-violet)"] { border-top-color: var(--accent-violet); }
+.note-card[style*="var(--accent-blue)"] { border-top-color: var(--accent-blue); }
+
+/* Custom scrollbar for note editor modal so it doesn't get cut off */
+#note-editor-modal .note-editor-panel {
+  overflow-y: auto;
+  padding-bottom: 2rem;
+}
+/* ═══ NOTE STYLE THEMES ═══ */
+.custom-note-style {
+  padding: 2rem;
+  border-radius: 8px;
+  min-height: 400px;
+  transition: all 0.3s ease;
+}
+
+/* Papers */
+.custom-note-style.ruled {
+  background-color: var(--paper-bg);
+  background-image: repeating-linear-gradient(transparent 0px, transparent 27px, var(--paper-ruling) 27px, var(--paper-ruling) 28px);
+}
+.custom-note-style.dotted {
+  background-color: #fff;
+  background-image: radial-gradient(#ccc 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.custom-note-style.squared {
+  background-color: #fff;
+  background-image: linear-gradient(#ccc 1px, transparent 1px), linear-gradient(90deg, #ccc 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.custom-note-style.solid {
+  background-color: #fff;
+}
+.custom-note-style.dark {
+  background-color: #2a2520;
+}
+
+/* Inks */
+.custom-note-style.ink-black { color: #2a2520; }
+.custom-note-style.ink-white { color: #ffffff; }
+.custom-note-style.ink-blue { color: #6fabd0; }
+.custom-note-style.ink-pink { color: #e8a8c8; }
+.custom-note-style.ink-green { color: #4a9d6e; }
+.custom-note-style.ink-purple { color: #9b7bd9; }
+.custom-note-style.ink-orange { color: #d97b7b; }
+
+/* Override markdown text inside the custom style to inherit the color */
+.custom-note-style p, 
+.custom-note-style h1, 
+.custom-note-style h2, 
+.custom-note-style h3, 
+.custom-note-style li,
+.custom-note-style blockquote {
+  color: inherit !important;
+}
+
+/* When using a dark paper, force the links to be light */
+.custom-note-style.dark .note-view-body a {
+  color: #6fabd0;
+}

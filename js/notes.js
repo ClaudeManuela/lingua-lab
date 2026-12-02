@@ -1,14 +1,34 @@
 /* ============================================
-   NOTES PILLAR — Phase 5.7 Shell
+   NOTES PILLAR — Quote Hub & Declutter
    ============================================ */
 
-let notesCurrentTab = 'journal'; // 'journal' | 'learning' | 'literature' | 'z-index'
-let notesCalendarDate = new Date(); // For the calendar widget
+let notesCurrentTab = 'journal';
+let notesCalendarDate = new Date();
 let notesCalendarOpen = false;
 let liveSessionInterval = null;
 let liveSessionSeconds = 0;
-let liveSessionMethod = 'App';
-let liveSessionLanguage = 'korean';
+
+
+const NOTE_PAPERS = [
+  { id: 'ruled', name: 'Ruled (Default)' },
+  { id: 'dotted', name: 'Dotted Grid' },
+  { id: 'squared', name: 'Squared Grid' },
+  { id: 'solid', name: 'Solid White' },
+  { id: 'dark', name: 'Solid Dark' }
+];
+
+const NOTE_INKS = [
+  { id: 'ink-black', color: '#2a2520', name: 'Black' },
+  { id: 'ink-white', color: '#ffffff', name: 'White' },
+  { id: 'ink-blue', color: '#6fabd0', name: 'Pastel Blue' },
+  { id: 'ink-pink', color: '#e8a8c8', name: 'Pastel Pink' },
+  { id: 'ink-green', color: '#a8d9a8', name: 'Pastel Green' },
+  { id: 'ink-purple', color: '#c8a8d9', name: 'Pastel Purple' },
+  { id: 'ink-orange', color: '#e8b8a8', name: 'Pastel Orange' }
+];
+
+let zIndexSearchQuery = '';
+let zIndexSortBy = 'newest';
 
 function renderNotesPage() {
   const container = document.getElementById('notes-page');
@@ -26,14 +46,10 @@ function renderNotesPage() {
           </div>
 
           <div class="notes-tabs">
-            <button class="notes-tab ${notesCurrentTab === 'journal' ? 'active' : ''}" 
-                    onclick="setNotesTab('journal')">Journal & Calendar</button>
-            <button class="notes-tab ${notesCurrentTab === 'learning' ? 'active' : ''}" 
-                    onclick="setNotesTab('learning')">Learning Logs</button>
-            <button class="notes-tab ${notesCurrentTab === 'literature' ? 'active' : ''}" 
-                    onclick="setNotesTab('literature')">Literature Notes</button>
-            <button class="notes-tab ${notesCurrentTab === 'z-index' ? 'active' : ''}" 
-                    onclick="setNotesTab('z-index')">Z-Library (Index)</button>
+            <button class="notes-tab ${notesCurrentTab === 'journal' ? 'active' : ''}" onclick="setNotesTab('journal')">Journal & Calendar</button>
+            <button class="notes-tab ${notesCurrentTab === 'learning' ? 'active' : ''}" onclick="setNotesTab('learning')">Learning Logs</button>
+            <button class="notes-tab ${notesCurrentTab === 'literature' ? 'active' : ''}" onclick="setNotesTab('literature')">Literature Hub</button>
+            <button class="notes-tab ${notesCurrentTab === 'z-index' ? 'active' : ''}" onclick="setNotesTab('z-index')">Z-Library</button>
           </div>
 
           <div class="notes-content" id="notes-content">
@@ -45,9 +61,7 @@ function renderNotesPage() {
     </div>
     
     ${admin ? `
-      <button class="notes-fab" onclick="openNewNoteEditor('${notesCurrentTab}')" title="New Note">
-        +
-      </button>
+      <button class="notes-fab" onclick="openNewNoteEditor('${notesCurrentTab}')" title="New Note">+</button>
     ` : ''}
   `;
 }
@@ -58,31 +72,18 @@ function setNotesTab(tab) {
 }
 
 function renderNotesTabContent() {
-  if (notesCurrentTab === 'journal') {
-    return renderNotesJournal();
-  } else if (notesCurrentTab === 'learning') {
-    return renderNotesGrid('learning');
-  } else if (notesCurrentTab === 'literature') {
-    return renderNotesGrid('literature');
-  } else if (notesCurrentTab === 'z-index') {
-    return renderNotesGrid('z-index');
-  }
+  if (notesCurrentTab === 'journal') return renderNotesJournal();
+  if (notesCurrentTab === 'learning') return renderNotesGrid('learning');
+  if (notesCurrentTab === 'literature') return renderNotesGrid('literature');
+  if (notesCurrentTab === 'z-index') return renderNotesGrid('z-index');
   return '';
 }
 
 // ═══ JOURNAL & CALENDAR ═══
 function renderNotesJournal() {
   const events = [];
-
-  (DATA.dailyLogs || []).forEach(log => {
-    events.push({ type: 'daily', date: log.date, data: log });
-  });
-
-  (DATA.learningLogs || []).forEach(note => {
-    events.push({ type: 'learning', date: note.date, data: note });
-  });
-
-  // Sort newest first
+  (DATA.dailyLogs || []).forEach(log => events.push({ type: 'daily', date: log.date, data: log }));
+  (DATA.learningLogs || []).forEach(note => events.push({ type: 'learning', date: note.date, data: note }));
   events.sort((a, b) => new Date(b.date) - new Date(a.date));
 
   let timelineHtml = '';
@@ -93,242 +94,134 @@ function renderNotesJournal() {
       if (ev.type === 'daily') {
         const log = ev.data;
         const sessions = log.sessions || [];
-        const palaceSessions = sessions.filter(s => s.activity === 'Memory Palace');
-        const regularSessions = sessions.filter(s => s.activity !== 'Memory Palace');
         const media = log.mediaConsumed || [];
         
-        let contentHtml = '';
+        // Media formatting (Title (Duration · Mode))
+        const mediaHtml = media.map(m => `
+          <div class="journal-session-row" style="border-left-color: var(--accent-blue);">
+            <span>🎬 ${escapeHtml(m.title)} <em>(${m.durationMinutes}m ${m.modeCode ? '· '+m.modeCode : ''})</em></span>
+            <span>${escapeHtml(m.whatILearned || 'No notes')}</span>
+          </div>
+        `).join('');
 
-        // 1. Lab Note
-        if (log.labNote) {
-          contentHtml += `<div class="journal-note">"${escapeHtml(log.labNote)}"</div>`;
-        }
-
-        // 2. Sessions (Clickable)
-        if (sessions.length) {
-          contentHtml += `<div class="journal-section-title">Sessions</div>`;
-          contentHtml += regularSessions.map((s, i) => `
-            <div class="journal-session-row" onclick="viewSessionDetails('${log.date}', ${sessions.indexOf(s)})">
-              <span>📖 ${escapeHtml(s.activity)}</span>
-              <span>${s.durationMinutes} mins · ${escapeHtml(s.notes || 'No notes')}</span>
+        // Summary Bar Logic
+        let summaryBar = '';
+        if (sessions.length > 0 || media.length > 0) {
+          summaryBar = `
+            <div class="journal-summary-bar" onclick="this.nextElementSibling.classList.toggle('hidden')">
+              <span>📖 ${sessions.length} Sessions</span>
+              <span>🎬 ${media.length} Media</span>
+              <span style="margin-left: auto; font-size: 0.7rem;">▼ Click to Expand</span>
             </div>
-          `).join('');
-        }
-
-        // 3. Palace Sessions
-        if (palaceSessions.length) {
-          contentHtml += `<div class="journal-section-title">Palace</div>`;
-          contentHtml += palaceSessions.map(s => `
-            <div class="journal-session-row" style="border-left-color: var(--warning);">
-              <span>🏛 ${escapeHtml(s.notes)}</span>
-              <span>${s.durationMinutes} mins</span>
+            <div class="journal-details hidden" style="margin-top: 0.5rem;">
+              ${sessions.map(s => `
+                <div class="journal-session-row">
+                  <span>📖 ${escapeHtml(s.activity)}</span>
+                  <span>${s.durationMinutes} mins · ${escapeHtml(s.notes || 'No notes')}</span>
+                </div>
+              `).join('')}
+              ${mediaHtml}
             </div>
-          `).join('');
+          `;
         }
 
-        // 4. Media
-        if (media.length) {
-          contentHtml += `<div class="journal-section-title">Media</div>`;
-          contentHtml += media.map(m => `
-            <div class="journal-session-row" style="border-left-color: var(--accent-blue);">
-              <span>🎬 ${escapeHtml(m.title)}</span>
-              <span>${escapeHtml(m.whatILearned || 'No notes')}</span>
-            </div>
-          `).join('');
-        }
-
-        // 5. Vitals
-        const sleep = log.physiological?.sleepHours;
-        const headache = log.physiological?.headacheAfterKorean;
-        let vitalsHtml = '';
-        if (sleep || headache) {
-          vitalsHtml = `<div class="journal-stats">
-            ${sleep ? `<span>💤 ${sleep}h sleep</span>` : ''}
-            ${headache ? `<span>🤕 Headache: ${headache}/10</span>` : ''}
-          </div>`;
-        }
+        const labNoteHtml = log.labNote ? `<div class="journal-note">"${escapeHtml(log.labNote)}"</div>` : '';
 
         return `
           <div class="journal-entry" data-date="${log.date}">
             <div class="journal-date">${formatDate(log.date)}</div>
-            ${contentHtml}
-            ${vitalsHtml}
+            ${labNoteHtml}
+            ${summaryBar}
           </div>
         `;
       } else {
-        // Learning Log
-        const note = ev.data;
         return `
-          <div class="journal-entry learning-entry" data-date="${note.date}">
-            <div class="journal-date">${formatDate(note.date)} · Learning Log</div>
-            <div class="journal-title">${escapeHtml(note.title)}</div>
-            <div class="journal-snippet">${escapeHtml(note.body.slice(0, 150))}...</div>
+          <div class="journal-entry learning-entry" data-date="${ev.data.date}">
+            <div class="journal-date">${formatDate(ev.data.date)} · Learning Log</div>
+            <div class="journal-title">${escapeHtml(ev.data.title)}</div>
+            <div class="journal-snippet">${escapeHtml((ev.data.body || '').slice(0, 150))}...</div>
           </div>
         `;
       }
     }).join('');
   }
 
-  return `
-    ${renderCalendarWidget()}
-    <div class="journal-timeline">
-      ${timelineHtml}
-    </div>
-  `;
+  return `<div class="journal-timeline">${timelineHtml}</div>`;
 }
 
-function viewSessionDetails(dateStr, sessionIndex) {
-  const log = DATA.dailyLogs.find(l => l.date === dateStr);
-  if (!log || !log.sessions || !log.sessions[sessionIndex]) return;
-  
-  const s = log.sessions[sessionIndex];
-  alert(`Session Details (${dateStr})\n\nActivity: ${s.activity}\nDuration: ${s.durationMinutes} mins\nNotes: ${s.notes || 'None'}`);
-}
+// ═══ Z-INDEX & LITERATURE GRIDS ═══
+function renderNotesGrid(type) {
+  let notes = [];
+  let label = '';
+  let isZ = (type === 'z-index');
+  let isLit = (type === 'literature');
 
-function renderCalendarWidget() {
-  const d = notesCalendarDate;
-  const year = d.getFullYear();
-  const month = d.getMonth();
-  
-  const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
-  const daysInMonth = lastDay.getDate();
-  const startingDayOfWeek = firstDay.getDay();
+  if (type === 'learning') { notes = DATA.learningLogs || []; label = 'Learning Log'; }
+  if (isLit) { notes = DATA.literatureNotes || []; label = 'Literature'; }
+  if (isZ) { notes = DATA.zIndexNotes || []; label = 'Z-Note'; }
 
-  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const dayNames = ["S", "M", "T", "W", "T", "F", "S"];
+  // 1. SEARCH & SORT CONTROLS (Only for Z-Index)
+  let controlsHtml = '';
+  if (isZ) {
+    if (zIndexSearchQuery) {
+      notes = notes.filter(n => 
+        (n.title || '').toLowerCase().includes(zIndexSearchQuery.toLowerCase()) || 
+        (n.body || '').toLowerCase().includes(zIndexSearchQuery.toLowerCase())
+      );
+    }
+    
+    if (zIndexSortBy === 'newest') notes.sort((a, b) => new Date(b.date) - new Date(a.date));
+    if (zIndexSortBy === 'oldest') notes.sort((a, b) => new Date(a.date) - new Date(b.date));
+    if (zIndexSortBy === 'alpha') notes.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    if (zIndexSortBy === 'linked') notes.sort((a, b) => (b.linkedNoteIds?.length || 0) - (a.linkedNoteIds?.length || 0));
 
-  let cells = '';
-  for (let i = 0; i < startingDayOfWeek; i++) {
-    cells += `<div class="calendar-day empty"></div>`;
-  }
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    const hasLog = (DATA.dailyLogs || []).some(l => l.date === dateStr);
-    const hasLearningLog = (DATA.learningLogs || []).some(l => l.date === dateStr);
-    const hasData = hasLog || hasLearningLog;
-    const isToday = dateStr === localDateStr();
-
-    cells += `
-      <div class="calendar-day ${hasData ? 'has-data' : ''} ${isToday ? 'today' : ''}"
-           onclick="onCalendarDayClick('${dateStr}')">
-        ${day}
-        ${hasData ? '<div class="calendar-day-dot"></div>' : ''}
+        controlsHtml = `
+      <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+        <input type="text" id="z-search-input" placeholder="Search Z-Notes..." value="${zIndexSearchQuery}" 
+               oninput="handleZSearch(this.value)" 
+               style="flex: 1; padding: 0.5rem; border: 2px solid var(--border-main); background: var(--bg-input); color: var(--text-main);">
+        <select onchange="zIndexSortBy = this.value; renderNotesTabContent();" 
+                style="padding: 0.5rem; border: 2px solid var(--border-main); background: var(--bg-input);">
+          <option value="newest" ${zIndexSortBy === 'newest' ? 'selected' : ''}>Newest</option>
+          <option value="oldest" ${zIndexSortBy === 'oldest' ? 'selected' : ''}>Oldest</option>
+          <option value="alpha" ${zIndexSortBy === 'alpha' ? 'selected' : ''}>A-Z</option>
+          <option value="linked" ${zIndexSortBy === 'linked' ? 'selected' : ''}>Most Linked</option>
+        </select>
       </div>
     `;
   }
 
-  // The toggle header
-  const header = `
-    <div class="calendar-header">
-      <div class="calendar-month" style="display:flex; align-items:center; gap:0.5rem;">
-        <button class="calendar-toggle-btn" onclick="toggleCalendar()">
-          ${notesCalendarOpen ? '▼' : '▶'}
-        </button>
-        Calendar
+  if (!notes.length) return controlsHtml + `<div class="notes-empty">No notes found.</div>`;
+
+  // 2. COLOR CODED NOTES
+  const renderCard = (n) => {
+    let borderColor = 'var(--border-main)';
+    if (type === 'z-index') {
+      const noteType = n.noteType || 'idea';
+      if (noteType === 'quote') borderColor = 'var(--accent-violet)';
+      if (noteType === 'summary') borderColor = 'var(--accent-blue)';
+    }
+
+       return `
+      <div class="note-card" onclick="openNoteView('${n.id}', '${type}')" style="border-left: 6px solid ${borderColor};">
+        <div class="note-card-type">${label} · ${n.date}</div>
+        <div class="note-card-title">${escapeHtml(n.title || 'Untitled')}</div>
+        <div class="note-card-snippet">${escapeHtml((n.body || (n.quotes?.[0]?.text) || '').slice(0, 100))}...</div>
+        
+        <!-- ADD TAGS HERE -->
+        ${(n.tags || []).length ? `<div style="margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.25rem;">
+          ${n.tags.map(t => `<span class="note-tag" style="font-size: 0.6rem; padding: 0.1rem 0.3rem; background: var(--bg-input); border: 1px solid var(--border-soft); border-radius: 4px;">#${escapeHtml(t)}</span>`).join('')}
+        </div>` : ''}
+
+        <div class="note-card-footer">
+          <span>${n.source ? n.source.type : (n.author ? n.author : 'No source')}</span>
+          <span>${n.linkedNoteIds?.length || 0} links</span>
+        </div>
       </div>
-      ${notesCalendarOpen ? `
-        <div class="calendar-nav">
-          <span style="font-size:0.7rem; margin-right: 0.5rem;">${monthNames[month]} ${year}</span>
-          <button onclick="shiftCalendarMonth(-1)">◀</button>
-          <button onclick="shiftCalendarMonth(1)">▶</button>
-        </div>
-      ` : ''}
-    </div>
-  `;
+    `;
+  };
 
-  return `
-    <div class="notes-calendar-wrap">
-      ${header}
-      ${notesCalendarOpen ? `
-        <div class="calendar-grid">
-          ${dayNames.map(dn => `<div class="calendar-day-label">${dn}</div>`).join('')}
-          ${cells}
-        </div>
-      ` : ''}
-    </div>
-  `;
-}
-
-function toggleCalendar() {
-  notesCalendarOpen = !notesCalendarOpen;
-  renderNotesPage();
-}
-
-function shiftCalendarMonth(dir) {
-  notesCalendarDate.setMonth(notesCalendarDate.getMonth() + dir);
-  renderNotesPage();
-}
-
-function onCalendarDayClick(dateStr) {
-  // Scroll to the journal entry for that date
-  const entries = document.querySelectorAll('.journal-entry');
-  let found = false;
-  
-  entries.forEach(entry => {
-    const entryDate = entry.getAttribute('data-date');
-    if (entryDate === dateStr) {
-      entry.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      entry.style.border = '2px solid var(--accent-violet)';
-      setTimeout(() => entry.style.border = '', 2000);
-      found = true;
-    }
-  });
-
-  if (!found) {
-    // If no entry exists, we could open the New Learning Log modal prefilled with this date
-    if (confirm(`No entry found for ${dateStr}. Create a Learning Log for this day?`)) {
-      openNewNoteEditor('learning');
-      // Prefill date
-      document.getElementById('note-edit-date').value = dateStr;
-    }
-  }
-}
-
-// ═══ GRID VIEWS ═══
-function renderNotesGrid(type) {
-  let notes = [];
-  let emptyMsg = '';
-  let label = '';
-
-  if (type === 'learning') {
-    notes = DATA.learningLogs || [];
-    emptyMsg = 'No learning logs yet. Start a session to write one.';
-    label = 'Learning Log';
-  } else if (type === 'literature') {
-    notes = DATA.literatureNotes || [];
-    emptyMsg = 'No literature notes yet. Add a book, paper, or video to read.';
-    label = 'Literature';
-  } else if (type === 'z-index') {
-    // Z-Index shows BOTH manual index notes and literature notes (but we'll focus on index for now)
-    notes = DATA.zIndexNotes || [];
-    emptyMsg = 'No Z-Library notes yet. Capture a single idea.';
-    label = 'Z-Note';
-  }
-
-  if (!notes.length) {
-    return `<div class="notes-empty">${emptyMsg}</div>`;
-  }
-
-  // Sort by date (newest first)
-  notes.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-  return `
-    <div class="notes-grid">
-      ${notes.map(n => `
-        <div class="note-card" onclick="openNoteView('${n.id}', '${type}')">
-          <div class="note-card-type">${label} · ${n.date}</div>
-          <div class="note-card-title">${escapeHtml(n.title || 'Untitled')}</div>
-          <div class="note-card-snippet">${escapeHtml((n.body || '').slice(0, 100))}...</div>
-          <div class="note-card-footer">
-            <span>${n.source ? n.source.type : 'No source'}</span>
-            <span>${n.linkedNoteIds ? n.linkedNoteIds.length : 0} links</span>
-          </div>
-        </div>
-      `).join('')}
-    </div>
-  `;
+  return controlsHtml + `<div class="notes-grid">${notes.map(renderCard).join('')}</div>`;
 }
 
 // ═══════════════════════════════════════════════
@@ -336,229 +229,53 @@ function renderNotesGrid(type) {
 // ═══════════════════════════════════════════════
 
 let currentNoteDraft = null;
-let currentNoteType = null;   // 'learning' | 'literature' | 'z-index'
-let currentNoteMode = 'edit'; // 'edit' | 'view'
+let currentNoteType = null;
+let currentNoteMode = 'edit';
 
 function openNewNoteEditor(type) {
   if (!isEditable()) return;
-
-  if (type === 'learning') {
-    startLiveSession();
-    return;
-  }
+  if (type === 'learning') { startLiveSession(); return; }
 
   currentNoteType = type;
   currentNoteMode = 'edit';
   currentNoteDraft = {
-    id: 'note-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    id: 'note-' + Date.now().toString(36),
     title: '',
+    author: '',
+    mediaType: 'book',
+    status: 'tbr',
     body: '',
     date: localDateStr(),
-    source: { type: 'custom', title: '', url: '' },
     tags: [],
     linkedNoteIds: [],
-    sessionStats: null,
-    readStatus: 'to-read'
+    quotes: [] // NEW: For Literature Hub
   };
   renderNoteEditorModal();
 }
 
-function renderNoteEditMode(draft, sourceOptions) {
-  const isLearning = currentNoteType === 'learning';
-  const isLit = currentNoteType === 'literature';
-
-  // Different placeholder text based on context
-  const titlePlaceholder = isLearning ? "What are you studying today? (e.g. Particles & Greetings)" : 
-                           isLit ? "Title of the book, video, or paper" :
-                           "Title of this idea...";
-
-  const bodyPlaceholder = isLearning ? "Write down what you're learning..." :
-                          isLit ? "Notes on the source material..." :
-                          "Explain this single idea...";
-
-  return `
-    <div class="note-edit-form">
-      
-      <div class="note-field-row">
-        <label class="note-field" style="flex: 2;">
-          <span>${isLearning ? 'Session Title' : 'Title'}</span>
-          <input type="text" id="note-edit-title" value="${escapeHtml(draft.title)}" placeholder="${titlePlaceholder}">
-        </label>
-        <label class="note-field" style="flex: 1;">
-          <span>Date</span>
-          <input type="date" id="note-edit-date" value="${draft.date}">
-        </label>
-      </div>
-
-      ${isLit ? `
-        <div class="note-field-row">
-          <label class="note-field">
-            <span>Read Status</span>
-            <select id="note-edit-readstatus">
-              <option value="to-read" ${draft.readStatus === 'to-read' ? 'selected' : ''}>To Read</option>
-              <option value="read" ${draft.readStatus === 'read' ? 'selected' : ''}>Read</option>
-            </select>
-          </label>
-        </div>
-      ` : ''}
-
-      ${isLearning ? '' : `
-        <div class="note-field-row" style="background: rgba(0,0,0,0.03); padding: 0.5rem; border: 1px solid var(--border-soft);">
-          <label class="note-field">
-            <span>Source Type</span>
-            <select id="note-edit-sourcetype">${sourceOptions}</select>
-          </label>
-          <label class="note-field">
-            <span>Source Title</span>
-            <input type="text" id="note-edit-sourcetitle" value="${escapeHtml(draft.source?.title || '')}" placeholder="Name...">
-          </label>
-          <label class="note-field">
-            <span>Source URL (optional)</span>
-            <input type="url" id="note-edit-sourceurl" value="${escapeHtml(draft.source?.url || '')}" placeholder="https://...">
-          </label>
-        </div>
-      `}
-
-      <div class="note-field" style="flex: 1; display: flex; flex-direction: column; min-height: 300px; position: relative;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
-          <span style="font-size: 0.7rem; color: var(--paper-ink-soft);">Body (Markdown supported)</span>
-          <button class="add-btn small" onclick="manualLinkSearch()">+ Link Note</button>
-        </div>
-        <textarea id="note-edit-body" placeholder="${bodyPlaceholder}" style="flex: 1; resize: vertical; min-height: 250px;">${escapeHtml(draft.body)}</textarea>
-      </div>
-
-      <div class="note-field">
-        <span>Tags (comma separated)</span>
-        <input type="text" id="note-edit-tags" value="${(draft.tags || []).join(', ')}" placeholder="neuroscience, korean, particles">
-      </div>
-
-      <div id="note-editor-markdown-preview" class="note-markdown-preview">
-        <!-- Live preview will render here -->
-      </div>
-
-    </div>
-  `;
-}
-
-let linkSearchActive = false;
-
-function showLinkSearch(query, textarea, containerSelector) {
-  const allNotes = [...(DATA.zIndexNotes||[]), ...(DATA.literatureNotes||[])];
-  if (!allNotes.length) return;
-
-  const results = query ? allNotes.filter(n => n.title.toLowerCase().includes(query.toLowerCase())).slice(0, 5) : allNotes.slice(0, 5);
-  if (!results.length) {
-    hideLinkSearch();
-    return;
-  }
-
-  let dropdown = document.getElementById('note-link-dropdown');
-  if (!dropdown) {
-    dropdown = document.createElement('div');
-    dropdown.id = 'note-link-dropdown';
-    dropdown.className = 'note-link-dropdown';
-    const container = document.querySelector(containerSelector);
-    if (container) container.appendChild(dropdown);
-  }
-
-  dropdown.innerHTML = results.map(n => `
-    <div class="note-link-option" onclick="insertNoteLink('${n.id}', '${escapeHtml(n.title).replace(/'/g, "\\'")}')">
-      <span>${escapeHtml(n.title)}</span>
-      <small>${n.type || 'note'}</small>
-    </div>
-  `).join('');
-}
-
-function insertNoteLink(noteId, title) {
-  // Find whichever textarea is active
-  const textarea = document.getElementById('live-session-body') || document.getElementById('note-edit-body');
-  if (!textarea) return;
-
-  const val = textarea.value;
-  
-  // Replace the unclosed [[ query with the full highlighted reference
-  const newVal = val.replace(/\[\[([^\]]+)$/, `[[${title}]] `);
-  textarea.value = newVal;
-  
-  // Auto-add to linkedNoteIds
-  if (currentNoteDraft) {
-    if (!currentNoteDraft.linkedNoteIds) currentNoteDraft.linkedNoteIds = [];
-    if (!currentNoteDraft.linkedNoteIds.includes(noteId)) {
-      currentNoteDraft.linkedNoteIds.push(noteId);
-    }
-  }
-
-  // Refresh preview
-  if (typeof marked !== 'undefined') {
-    const preview = document.getElementById('live-session-preview') || document.getElementById('note-editor-markdown-preview');
-    if (preview) preview.innerHTML = marked.parse(newVal);
-  }
-  
-  hideLinkSearch();
-  textarea.focus();
-}
-
-function hideLinkSearch() {
-  linkSearchActive = false;
-  const dropdown = document.getElementById('note-link-dropdown');
-  if (dropdown) dropdown.remove();
-}
-
-function openNoteView(id, type) {
-  let note = null;
-  if (type === 'learning') note = DATA.learningLogs.find(n => n.id === id);
-  else if (type === 'literature') note = DATA.literatureNotes.find(n => n.id === id);
-  else if (type === 'z-index') note = DATA.zIndexNotes.find(n => n.id === id);
-
-  if (!note) return;
-
-  currentNoteDraft = JSON.parse(JSON.stringify(note)); // Clone
-  currentNoteType = type;
-  currentNoteMode = 'view';
-
-  renderNoteEditorModal();
-}
-
 function renderNoteEditorModal() {
-  // Remove any existing modal
   const existing = document.getElementById('note-editor-modal');
   if (existing) existing.remove();
 
   const admin = isEditable();
   const isEdit = currentNoteMode === 'edit' && admin;
   const draft = currentNoteDraft;
-  const isLearning = currentNoteType === 'learning';
-
-  // Build source dropdown options
-  const sourceTypes = ['book', 'movie', 'song', 'article', 'research', 'blog', 'web', 'youtube', 'custom'];
-  const sourceOptions = sourceTypes.map(t => 
-    `<option value="${t}" ${draft.source?.type === t ? 'selected' : ''}>${t.charAt(0).toUpperCase() + t.slice(1)}</option>`
-  ).join('');
+  const isLit = currentNoteType === 'literature';
 
   const modalHtml = `
-    <div class="modal-overlay" id="note-editor-modal">
-      <div class="note-editor-panel">
+    <div class="modal-overlay" id="note-editor-modal" style="align-items: flex-start; overflow-y: auto; padding-top: 2rem;">
+      <div class="note-editor-panel" style="max-height: none; height: auto; min-height: 80vh;">
           <div class="note-editor-tab">
-            ${currentNoteType === 'learning' ? '📖 Learning Log' : currentNoteType === 'literature' ? '📚 Literature' : '🗂 Z-Note'}
+            ${currentNoteType === 'learning' ? '📖 Learning Log' : isLit ? '📚 Literature Hub' : '🗂 Z-Note'}
           </div>
          <div class="note-editor-controls">
-    ${isEdit ? `<button class="save-btn small" onclick="saveNoteDraft()">Save</button>` : ''}
-    
-    ${admin && !isEdit && !isLearning ? `
-      <button class="add-btn small" onclick="currentNoteMode='edit'; renderNoteEditorModal()">Edit</button>
-    ` : ''}
-    
-    <button class="cancel-btn small" onclick="closeNoteEditor()">Close</button>
-    ${admin && !isEdit ? `<button class="cancel-btn small" style="color: var(--danger);" onclick="deleteCurrentNote()">Delete</button>` : ''}
-
-  </div>
-        <div class="note-editor-header">
-        
-
-        <div class="note-editor-body">
-          ${isEdit ? renderNoteEditMode(draft, sourceOptions) : renderNoteViewMode(draft, currentNoteType)}
+          ${isEdit ? `<button class="save-btn small" onclick="saveNoteDraft()">Save</button>` : ''}
+          ${admin && !isEdit ? `<button class="add-btn small" onclick="currentNoteMode='edit'; renderNoteEditorModal()">Edit</button>` : ''}
+          <button class="cancel-btn small" onclick="closeNoteEditor()">Close</button>
         </div>
-
+        <div class="note-editor-body">
+          ${isEdit ? renderNoteEditMode(draft) : renderNoteViewMode(draft, currentNoteType)}
+        </div>
       </div>
     </div>
   `;
@@ -566,60 +283,198 @@ function renderNoteEditorModal() {
   document.body.insertAdjacentHTML('beforeend', modalHtml);
 }
 
-
-function renderNoteViewMode(draft, type) {
-  const renderedBody = marked.parse(draft.body || '');
-
-  const allNotes = [...(DATA.zIndexNotes||[]), ...(DATA.literatureNotes||[])];
-  const linksHtml = (draft.linkedNoteIds || []).map(id => {
-    const linked = allNotes.find(n => n.id === id);
-    if (!linked) return '';
-    return `<span class="note-link-highlight" onclick="openNoteView('${linked.id}', '${type}')">${escapeHtml(linked.title)}</span>`;
-  }).join(' ');
+function renderNoteEditMode(draft) {
+  const isLit = currentNoteType === 'literature';
   
-
-  const isLearning = type === 'learning';
-
   return `
-    <div class="note-view-content">
-      <div class="note-view-header">
-        <h1>${escapeHtml(draft.title || 'Untitled')}</h1>
-        <div class="note-view-meta">
-          <span>${draft.date}</span>
-          ${draft.source?.title ? `<span>· Source: ${escapeHtml(draft.source.title)}</span>` : ''}
-          ${draft.readStatus ? `<span>· Status: ${draft.readStatus === 'read' ? '✅ Read' : '⏳ To Read'}</span>` : ''}
+    <div class="note-edit-form">
+      
+      <!-- LITERATURE HEADER -->
+      ${isLit ? `
+        <div class="note-field-row">
+          <label class="note-field" style="flex: 2;"><span>Title</span><input type="text" id="note-edit-title" value="${escapeHtml(draft.title)}" placeholder="Title..."></label>
+          <label class="note-field" style="flex: 1;"><span>Author</span><input type="text" id="note-edit-author" value="${escapeHtml(draft.author || '')}" placeholder="Author..."></label>
         </div>
-      </div>
-
-      <div class="note-view-body">
-        ${renderedBody}
-      </div>
-
-      ${linksHtml ? `
-        <div class="note-view-links">
-          <div class="note-view-links-title">Linked Notes:</div>
-          <div class="note-link-container">${linksHtml}</div>
+        <div class="note-field-row">
+          <label class="note-field"><span>Type</span>
+            <select id="note-edit-mediatype">
+              ${['book','research','video','poem','essay','podcast','article'].map(t => `<option value="${t}" ${draft.mediaType === t ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+          </label>
+          <label class="note-field"><span>Status</span>
+            <select id="note-edit-status">
+              ${['tbr','reading','finished'].map(s => `<option value="${s}" ${draft.status === s ? 'selected' : ''}>${s.toUpperCase()}</option>`).join('')}
+            </select>
+          </label>
+          <label class="note-field" style="flex: 2;"><span>Date</span><input type="date" id="note-edit-date" value="${draft.date}"></label>
         </div>
-      ` : ''}
-
-      ${(draft.tags || []).length ? `
-        <div class="note-view-tags">
-          ${draft.tags.map(t => `<span class="note-tag">#${escapeHtml(t)}</span>`).join('')}
+        <div class="note-field" style="margin-bottom: 1rem;">
+          <span>Summary / Overview</span>
+          <textarea id="note-edit-summary" rows="2" placeholder="Brief summary of the source...">${escapeHtml(draft.body || '')}</textarea>
         </div>
-      ` : ''}
-
-      ${isLearning && draft.sessionStats ? `
-        <div class="session-end-block">
-          <div class="session-end-title">--- End of Session ---</div>
-          <div class="session-end-stats">
-            ${draft.sessionStats.time ? `<span>⏱ ${draft.sessionStats.time} mins</span>` : ''}
-            ${draft.sessionStats.headache ? `<span>🧠 Headache: ${draft.sessionStats.headache}/10</span>` : ''}
-            ${draft.sessionStats.words ? `<span>🪴 ${draft.sessionStats.words} words reviewed</span>` : ''}
+        
+        <div style="border-top: 2px dashed var(--border-soft); margin: 1rem 0; padding-top: 1rem;">
+          <h3 style="font-family: var(--font-pixel); margin-bottom: 1rem; display: flex; justify-content: space-between;">
+            Quotes & Thoughts
+            <button class="add-btn small" onclick="addQuoteToDraft()">+ Add Quote</button>
+          </h3>
+          <div id="quote-editor-list">
+            ${(draft.quotes || []).map((q, i) => renderQuoteEditorBlock(q, i)).join('')}
           </div>
         </div>
-      ` : ''}
+      ` : `
+        <!-- Z-INDEX EDITOR -->
+        <div class="note-field-row">
+          <label class="note-field" style="flex: 2;"><span>Title</span><input type="text" id="note-edit-title" value="${escapeHtml(draft.title)}"></label>
+          <label class="note-field" style="flex: 1;">
+            <span>Note Type</span>
+            <select id="note-edit-notetype">
+              <option value="idea" ${draft.noteType === 'idea' ? 'selected' : ''}>💡 Idea</option>
+              <option value="quote" ${draft.noteType === 'quote' ? 'selected' : ''}>💬 Quote</option>
+              <option value="summary" ${draft.noteType === 'summary' ? 'selected' : ''}>📝 Summary</option>
+            </select>
+          </label>
+          <label class="note-field" style="flex: 1;"><span>Date</span><input type="date" id="note-edit-date" value="${draft.date}"></label>
+        </div>
+        <div class="note-field" style="flex: 1; display: flex; flex-direction: column; min-height: 200px; margin-bottom: 1rem;">
+          <span>Body</span>
+          <textarea id="note-edit-body" style="flex: 1;">${escapeHtml(draft.body || '')}</textarea>
+        </div>
+      `}
+            <!-- NOTE STYLE PICKER -->
+      <div class="note-field-row" style="background: rgba(0,0,0,0.03); padding: 0.5rem; border: 1px solid var(--border-soft); margin-bottom: 1rem;">
+        <label class="note-field">
+          <span>Paper Type</span>
+          <select id="note-edit-paper">
+            ${NOTE_PAPERS.map(p => `<option value="${p.id}" ${draft.paperStyle === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}
+          </select>
+        </label>
+        <label class="note-field">
+          <span>Ink Color</span>
+          <select id="note-edit-ink">
+            ${NOTE_INKS.map(i => `<option value="${i.id}" ${draft.inkColor === i.id ? 'selected' : ''}>${i.name}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+
+      <!-- SHARED TAGS -->
+      <div class="note-field">
+        <span>Tags (comma separated)</span>
+        <input type="text" id="note-edit-tags" value="${(draft.tags || []).join(', ')}">
+      </div>
     </div>
   `;
+}
+
+function handleZSearch(val) {
+  zIndexSearchQuery = val;
+  renderNotesTabContent();
+  // Restore focus so typing isn't interrupted
+  const input = document.getElementById('z-search-input');
+  if (input) {
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+}
+
+function renderQuoteEditorBlock(quote, index) {
+  return `
+    <div class="quote-editor-block" style="border: 2px solid var(--border-main); background: var(--bg-card); padding: 1rem; margin-bottom: 1rem; border-radius: 4px;">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+        <strong style="color: var(--accent-violet);">Quote #${index + 1}</strong>
+        <button class="remove-btn" onclick="removeQuoteFromDraft(${index})" style="height: 20px; width: 20px; line-height: 1;">X</button>
+      </div>
+      
+      <label class="note-field" style="margin-bottom: 0.5rem;">
+        <span>Quote Text</span>
+        <textarea class="quote-text-input" data-index="${index}" rows="2" placeholder="The exact quote...">${escapeHtml(quote.text || '')}</textarea>
+      </label>
+      
+      <div class="note-field-row" style="margin-bottom: 0.5rem;">
+        <label class="note-field">
+          <span>Page / Chapter</span>
+          <input type="text" class="quote-page-input" data-index="${index}" value="${escapeHtml(quote.page || '')}" placeholder="e.g. pg 42">
+        </label>
+      </div>
+
+      <label class="note-field">
+        <span>My Thoughts (Markdown & [[Links]] supported)</span>
+        <textarea class="quote-thought-input" data-index="${index}" rows="2" placeholder="Why did this stand out?">${escapeHtml(quote.thought || '')}</textarea>
+      </label>
+    </div>
+  `;
+}
+
+function addQuoteToDraft() {
+  if (!currentNoteDraft.quotes) currentNoteDraft.quotes = [];
+  currentNoteDraft.quotes.push({ text: '', page: '', thought: '' });
+  // Re-render just the editor section to avoid losing other inputs
+  document.getElementById('quote-editor-list').innerHTML = currentNoteDraft.quotes.map((q, i) => renderQuoteEditorBlock(q, i)).join('');
+}
+
+function removeQuoteFromDraft(index) {
+  currentNoteDraft.quotes.splice(index, 1);
+  document.getElementById('quote-editor-list').innerHTML = currentNoteDraft.quotes.map((q, i) => renderQuoteEditorBlock(q, i)).join('');
+}
+
+function renderNoteViewMode(draft, type) {
+  const isLit = type === 'literature';
+  const backlinks = getBacklinks(draft.id, draft.title);
+  
+  // --- APPLY STYLES ---
+  const paperClass = draft.paperStyle || 'ruled';
+  const inkClass = draft.inkColor || 'ink-black';
+
+  // Backlinks HTML
+  const backlinksHtml = backlinks.length ? `
+    <div style="margin-top: 2rem; border-top: 2px dashed var(--border-soft); padding-top: 1rem;">
+      <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.5rem;">Mentioned In:</h4>
+      ${backlinks.map(b => `<div style="font-size: 0.85rem;">↩ <a href="#" onclick="openNoteView('${b.id}', '${b.quotes ? 'literature' : 'z-index'}')" style="color: var(--accent-blue);">${escapeHtml(b.title)}</a></div>`).join('')}
+    </div>
+  ` : '';
+
+  if (isLit) {
+    // LITERATURE HUB VIEW
+    return `
+<div class="note-view-content custom-note-style ${paperClass} ${inkClass}">
+        <h1 style="margin-bottom: 0.5rem;">${escapeHtml(draft.title)}</h1>
+        <div style="font-size: 0.9rem; color: var(--text-dim); margin-bottom: 1rem; font-style: italic;">
+          By ${escapeHtml(draft.author || 'Unknown')} · ${draft.mediaType?.toUpperCase()} · Status: ${draft.status?.toUpperCase()}
+        </div>
+        <div style="background: var(--bg-input); padding: 1rem; border: 2px solid var(--border-main); margin-bottom: 2rem;">
+          ${marked.parse(draft.body || '*No summary yet.*')}
+        </div>
+
+        <h3 style="font-family: var(--font-pixel); border-bottom: 2px solid var(--accent-violet); padding-bottom: 0.5rem;">Quotes & Thoughts</h3>
+        <div style="display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1rem;">
+          ${(draft.quotes || []).map(q => `
+            <div style="border-left: 4px solid var(--accent-violet); padding-left: 1rem;">
+              <div style="font-size: 1.1rem; font-style: italic; color: var(--paper-ink); margin-bottom: 0.5rem; font-family: Georgia, serif;">
+                "${escapeHtml(q.text)}" ${q.page ? `<span style="font-size: 0.7rem; color: var(--text-dim);">(${q.page})</span>` : ''}
+              </div>
+              ${q.thought ? `<div class="note-view-body" style="font-size: 0.9rem; color: var(--text-dim);">${marked.parse(q.thought)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+        
+        ${backlinksHtml}
+      </div>
+    `;
+  } else {
+    // Z-INDEX VIEW
+    return `
+<div class="note-view-content custom-note-style ${paperClass} ${inkClass}">
+        <h1>${escapeHtml(draft.title)}</h1>
+        <div style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem;">
+          ${draft.date} · ${(draft.noteType || 'idea').toUpperCase()}
+        </div>
+        <div class="note-view-body" style="font-size: 1rem; line-height: 1.8;">
+          ${marked.parse(draft.body || '')}
+        </div>
+        ${backlinksHtml}
+      </div>
+    `;
+  }
 }
 
 function closeNoteEditor() {
@@ -631,95 +486,53 @@ function closeNoteEditor() {
 
 function saveNoteDraft() {
   if (!isEditable() || !currentNoteDraft) return;
+  const isLit = currentNoteType === 'literature';
 
-  // Gather inputs
   currentNoteDraft.title = document.getElementById('note-edit-title').value.trim() || 'Untitled';
   currentNoteDraft.date = document.getElementById('note-edit-date').value || localDateStr();
-  currentNoteDraft.body = document.getElementById('note-edit-body').value;
-  
-  currentNoteDraft.source = {
-    type: document.getElementById('note-edit-sourcetype').value,
-    title: document.getElementById('note-edit-sourcetitle').value.trim(),
-    url: document.getElementById('note-edit-sourceurl').value.trim()
-  };
-
   const tagsRaw = document.getElementById('note-edit-tags').value;
   currentNoteDraft.tags = tagsRaw.split(',').map(t => t.trim()).filter(t => t);
+  currentNoteDraft.paperStyle = document.getElementById('note-edit-paper').value;
+  currentNoteDraft.inkColor = document.getElementById('note-edit-ink').value;
 
-  if (currentNoteType === 'literature') {
-    currentNoteDraft.readStatus = document.getElementById('note-edit-readstatus').value;
-  }
-
-  // Save to the correct array
-  let targetArray;
-  if (currentNoteType === 'learning') targetArray = DATA.learningLogs;
-  else if (currentNoteType === 'literature') targetArray = DATA.literatureNotes;
-  else targetArray = DATA.zIndexNotes;
-
-  // Check if it exists (update) or is new (push)
-  const existingIdx = targetArray.findIndex(n => n.id === currentNoteDraft.id);
-  if (existingIdx >= 0) {
-    targetArray[existingIdx] = currentNoteDraft;
+  if (isLit) {
+    currentNoteDraft.author = document.getElementById('note-edit-author').value.trim();
+    currentNoteDraft.mediaType = document.getElementById('note-edit-mediatype').value;
+    currentNoteDraft.status = document.getElementById('note-edit-status').value;
+    currentNoteDraft.body = document.getElementById('note-edit-summary').value;
+    
+    // Grab quotes from the DOM
+    const quoteBlocks = document.querySelectorAll('.quote-editor-block');
+    currentNoteDraft.quotes = Array.from(quoteBlocks).map(block => ({
+      text: block.querySelector('.quote-text-input').value,
+      page: block.querySelector('.quote-page-input').value,
+      thought: block.querySelector('.quote-thought-input').value
+    })).filter(q => q.text.trim() !== '');
+    
   } else {
-    targetArray.push(currentNoteDraft);
+    currentNoteDraft.noteType = document.getElementById('note-edit-notetype')?.value || 'idea';
+    currentNoteDraft.body = document.getElementById('note-edit-body').value;
   }
+
+  let targetArray = currentNoteType === 'learning' ? DATA.learningLogs : isLit ? DATA.literatureNotes : DATA.zIndexNotes;
+  const existingIdx = targetArray.findIndex(n => n.id === currentNoteDraft.id);
+  if (existingIdx >= 0) targetArray[existingIdx] = currentNoteDraft;
+  else targetArray.push(currentNoteDraft);
 
   saveData(DATA);
   closeNoteEditor();
   renderNotesPage();
 }
 
-// ═══ MARKDOWN PREVIEW ═══
-document.addEventListener('input', (e) => {
-  if (e.target.id === 'note-edit-body') {
-    const preview = document.getElementById('note-editor-markdown-preview');
-    if (preview && typeof marked !== 'undefined') {
-      preview.innerHTML = marked.parse(e.target.value);
-    }
-  }
-});
-// ═══ MARKDOWN PREVIEW & [[ LINKING ═══
-document.addEventListener('input', (e) => {
-  // 1. Handle Live Session Editor
-  if (e.target.id === 'live-session-body') {
-    if (typeof marked !== 'undefined') {
-      const preview = document.getElementById('live-session-preview');
-      if (preview) preview.innerHTML = marked.parse(e.target.value);
-    }
-    handleLinkTyping(e.target, '.live-session-editor');
-  } 
-  // 2. Handle Standard Z-Library Editor
-  else if (e.target.id === 'note-edit-body') {
-    if (typeof marked !== 'undefined') {
-      const preview = document.getElementById('note-editor-markdown-preview');
-      if (preview) preview.innerHTML = marked.parse(e.target.value);
-    }
-    handleLinkTyping(e.target, '.note-edit-form');
-  }
-});
-
-function handleLinkTyping(textarea, containerSelector) {
-  const val = textarea.value;
-  const match = val.match(/\[\[([^\]]+)$/); // Match unclosed [[
-  
-  if (match) {
-    showLinkSearch(match[1], textarea, containerSelector);
-  } else {
-    hideLinkSearch();
-  }
-}
-
-function manualLinkSearch() {
-  const textarea = document.getElementById('note-edit-body');
-  if (textarea) {
-    // Insert [[ at cursor position
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    textarea.value = textarea.value.substring(0, start) + '[[' + textarea.value.substring(end);
-    textarea.focus();
-    textarea.setSelectionRange(start + 2, start + 2);
-    showLinkSearch('', textarea, '.note-edit-form');
-  }
+function openNoteView(id, type) {
+  let note = type === 'learning' ? DATA.learningLogs.find(n => n.id === id) 
+           : type === 'literature' ? DATA.literatureNotes.find(n => n.id === id) 
+           : DATA.zIndexNotes.find(n => n.id === id);
+  if (!note) return;
+  currentNoteDraft = JSON.parse(JSON.stringify(note));
+  currentNoteType = type;
+  currentNoteMode = 'view';
+  renderNoteEditorModal();
 }
 
 // start a live study session (learning log) with timer and auto-save

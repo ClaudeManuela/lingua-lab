@@ -1103,6 +1103,16 @@ function upsertLog(dateStr, logEntry) {
   return recalculateAll();
 }
 
+function getBacklinks(targetId, targetTitle) {
+  const allNotes = [...(DATA.zIndexNotes||[]), ...(DATA.literatureNotes||[])];
+  return allNotes.filter(note => {
+    if (note.id === targetId) return false;
+    // Check if the body or any quote thought contains the link
+    const bodyText = note.body || '';
+    const quoteTexts = (note.quotes || []).map(q => q.thought).join(' ');
+    return bodyText.includes(`[[${targetTitle}]]`) || quoteTexts.includes(`[[${targetTitle}]]`);
+  });
+}
 /* ============================================
    AUTH — Admin key for cloud writes and edit mode
    ============================================ */

@@ -1389,3 +1389,16 @@
     font-size: 1.5rem;
   }
 }
+.palace-room-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  /* existing styles */
+}
+
+.palace-room-title {
+  font-size: 1.2rem;
+  font-weight: bold;
+  text-align: center;
+  flex: 1;
+}

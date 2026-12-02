@@ -108,11 +108,12 @@ function renderVocabContent() {
       renderGarden('vocab-content');
       
       // Ask to start a session (only if admin and not already active)
-      if (isEditable() && !gardenSessionActive) {
+      if (isEditable() && !gardenSessionActive && vocabTab === 'garden') {
         // Small delay to let the garden render first
         setTimeout(() => {
-           const modal = document.getElementById('tending-setup-modal');
-           if (modal) modal.classList.remove('hidden');
+          if (vocabTab !== 'garden') return;
+          const modal = document.getElementById('tending-setup-modal');
+          if (modal) modal.classList.remove('hidden');
         }, 500);
       }
     }
@@ -231,13 +232,14 @@ let collapsedStages = {};
 let gardenEditMode = false;
 let gardenRegionDrag = null;            // {slug, startX, startY, origX, origY}
 let gardenPendingPlacement = null;      // {wordId} — user clicked "Place" and is choosing a point
-let gardenPendingRegionSlug = null;
 let currentWordCardList = []; // Tracks the list of words currently visible
 
 let gardenSessionActive = false;
 let gardenSessionStartTime = null;
 let gardenSessionStats = { added: 0, watered: 0, matured: 0 };
 let gardenTimerInterval = null;
+
+let gardenReviewFilter = false;
 
 // ─── INCOMPLETE-WORD HELPERS ─────────────────
 // Returns array of missing fields for a word:
@@ -316,6 +318,8 @@ const STAGE_INDEX = {
   seed: 0, sprout: 1, seedling: 2, sapling: 3, trunk: 4, flowering: 5, mature: 6
 };
 
+const promptedMasteryWords = new Set();
+
 // ═══════════════════════════════════════════════
 // MAIN RENDER
 // ═══════════════════════════════════════════════
@@ -345,7 +349,7 @@ function renderGarden(targetId = 'vocab-content') {
   renderGardenView();
   checkRotatePrompt();
 }
-function mountGardenModals(admin) {
+function mountGardenModals() {
   if (document.getElementById('add-words-modal')) return; // Prevent duplicates
   const langOptions = GARDEN_LANGUAGES.map(slug => 
     `<option value="${slug}">${LANGUAGES[slug].flag} ${LANGUAGES[slug].name}</option>`
@@ -635,7 +639,6 @@ function renderGardenView() {
     renderGardenRegions();
     renderGardenPlants();
     renderGardenBranches();
-    if (typeof renderGardenBranches === 'function') renderGardenBranches();
     if (typeof initGardenZoom === 'function') initGardenZoom();
     if (typeof initGardenDrag === 'function') initGardenDrag();
     if (typeof initGardenRegionDrag === 'function') initGardenRegionDrag();
@@ -939,15 +942,16 @@ function getFilteredWords() {
     words = words.filter(w => w.theme === gardenThemeFilter);
   }
 
-  // 3. NEW: Search Query Filter
+  // 3. Search Query Filter & Stage Filter
   if (gardenSearchQuery && gardenSearchQuery.trim() !== '') {
-    // We use your existing fuzzy search function!
     words = fuzzySearch(gardenSearchQuery, words);
   }
-
-  // 4. NEW: Stage Filter
   if (gardenStageFilter !== 'all') {
     words = words.filter(w => w.stage === gardenStageFilter);
+  }
+//under review filter, only show words that need editing
+   if (gardenReviewFilter) {
+    words = words.filter(w => w.needsEdit);
   }
 
   return words;
@@ -981,6 +985,10 @@ function renderGardenList() {
 
       <button class="add-btn small" onclick="toggleGardenThemes()" style="white-space: nowrap;">
         ${gardenThemesHidden ? 'Show Themes' : 'Hide Themes'}
+      </button>
+       <button class="add-btn small" onclick="toggleReviewFilter()" 
+              style="white-space: nowrap; ${gardenReviewFilter ? 'background: var(--warning); color: var(--text-main);' : ''}">
+        ⚠️ Under Review
       </button>
     </div>
   `;
@@ -1131,7 +1139,6 @@ function renderGardenPlants() {
   const canvas = document.getElementById('garden-canvas');
   if (!canvas) return;
   const words = getFilteredWords();
-  const admin = isEditable();
   if (!words.length) {
     const empty = document.createElement('div');
     empty.className = 'garden-empty';
@@ -1140,13 +1147,12 @@ function renderGardenPlants() {
     return;
   }
   words.forEach(w => {
-    const plant = createPlantElement(w, admin);
+    const plant = createPlantElement(w);
     canvas.appendChild(plant);
   });
 }
 
-function createPlantElement(w, admin) {
-  const meta = LANGUAGES[w.language];
+function createPlantElement(w) {
   const stage = w.stage || 'seed';
   const plantType = w.plantType || 'leafy';
 
@@ -1254,7 +1260,10 @@ function openBackfillModal() {
   const modal = document.getElementById('backfill-modal');
   if (modal) modal.classList.remove('hidden');
 }
-function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function closeModal(id) {
+  const modal = document.getElementById(id);
+  if (modal) modal.classList.add('hidden');
+}
 
 function submitAddWords(event) {
   event.preventDefault();
@@ -1400,7 +1409,7 @@ function findAndFixDuplicates() {
       }
     });
 
-    // 4. Merge children (if the duplicate had children)
+    // 4. Merge parent and children relationships
     (duplicate.childIds || []).forEach(cid => {
       const child = DATA.vocabulary.find(x => x.id === cid);
       if (child) {
@@ -1410,17 +1419,35 @@ function findAndFixDuplicates() {
       }
     });
 
-    // 5. Fix Palace assignments
+    if (duplicate.parentId) {
+      const oldParent = DATA.vocabulary.find(x => x.id === duplicate.parentId);
+      if (oldParent) {
+        oldParent.childIds = (oldParent.childIds || []).map(id => id === duplicate.id ? primary.id : id);
+        oldParent.childIds = [...new Set(oldParent.childIds)];
+        if (!primary.parentId) primary.parentId = oldParent.id;
+      }
+    }
+
+    // 5. Fix Palace assignments in every level
     Object.keys(DATA.palaceRooms || {}).forEach(roomId => {
       const room = DATA.palaceRooms[roomId];
-      (room.slots || []).forEach(slot => {
-        Object.keys(slot.words || {}).forEach(lang => {
-          if (slot.words[lang] === duplicate.id) {
-            slot.words[lang] = primary.id; // Repoint to primary
-          }
+      const slotCollections = [];
+      if (Array.isArray(room.slots)) slotCollections.push(room.slots);
+      if (room.levelSlots && typeof room.levelSlots === 'object') {
+        Object.values(room.levelSlots).forEach(slots => {
+          if (Array.isArray(slots)) slotCollections.push(slots);
+        });
+      }
+      slotCollections.forEach(slots => {
+        slots.forEach(slot => {
+          Object.keys(slot.words || {}).forEach(lang => {
+            if (slot.words[lang] === duplicate.id) slot.words[lang] = primary.id;
+          });
         });
       });
     });
+
+    updateWordStage(primary);
 
     // 6. Remove the duplicate from vocabulary
     DATA.vocabulary = DATA.vocabulary.filter(w => w.id !== duplicate.id);
@@ -1492,6 +1519,13 @@ function updateWordStage(w) {
   else if (waters >= STAGE_THRESHOLDS.seedling) w.stage = 'seedling';
   else if (waters >= STAGE_THRESHOLDS.sprout) w.stage = 'sprout';
   else w.stage = 'seed';
+
+  if (waters >= STAGE_THRESHOLDS.mature && w.stage === 'mature' && !promptedMasteryWords.has(w.id)) {
+    promptedMasteryWords.add(w.id);
+    setTimeout(() => {
+      if (typeof openMasteryTest === 'function') openMasteryTest(w.id);
+    }, 2500);
+  }
 }
 
 
@@ -1562,19 +1596,7 @@ function openWordCard(id) {
   if (modal) modal.dataset.wordId = id;
 
   const editing = wordCardEditMode && admin;
-  const cluster = renderWordCluster(word);
   const headerTitle = formatClusterInline(word) || word.word;
-  // Add this logic inside openWordCard before content.innerHTML
-  let cardColorFilter = 'none';
-  if ((word.plantType === 'flowering' || !word.plantType) && word.flowerColor) {
-    const colorMap = {
-      '#f0a8c0': 'hue-rotate(0deg)',
-      '#d94b4b': 'hue-rotate(-30deg)',
-      '#f5d878': 'hue-rotate(45deg)',
-      '#7bb6e8': 'hue-rotate(180deg)'
-    };
-    cardColorFilter = colorMap[word.flowerColor] || 'none';
-  }
     // Calculate the fade progress for the next stage
   let nextStageImgSrc = '';
   let nextStageOpacity = 0;
@@ -1604,8 +1626,11 @@ function openWordCard(id) {
   // Then in the HTML string:
   
   content.innerHTML = `
-    <div class="word-card-header">
-      <div class="word-card-header-title">${meta.flag} ${escapeHtml(headerTitle)}</div>
+        <div class="word-card-header">
+      <div class="word-card-header-title">
+        ${meta.flag} ${escapeHtml(headerTitle)}
+        ${word.needsEdit ? '<span style="color: var(--warning); font-size: 1.2rem; margin-left: 0.5rem;" title="Needs Edit">⚠️</span>' : ''}
+      </div>
       <div class="word-card-header-actions">
         ${admin ? `<button class="word-card-edit-btn ${editing ? 'active' : ''}"
                           onclick="toggleWordCardEdit()"
@@ -1648,12 +1673,15 @@ function openWordCard(id) {
           <img id="word-card-next-img" src="${nextStageImgSrc}" style="max-width: 100%; max-height: 100%; object-fit: contain; position: absolute; opacity: ${nextStageOpacity}; transition: opacity 1s ease-in-out;" />        </div>
         
         <!-- NEW FLOATING TOOLBAR -->
-        ${admin ? `
+                ${admin ? `
           <div class="word-card-floating-actions">
             <button class="add-btn small" onclick="waterWord('${word.id}')"> Water</button>
             <button class="add-btn small" onclick="toggleFavorite('${word.id}')">${word.favorite ? '★ Unfav' : '☆ Fav'}</button>
             <button class="add-btn small" onclick="openAddConnectionForm('${word.id}')"> Connect</button>
             <button class="add-btn small" onclick="openAddBranchForm('${word.id}')"> Branch</button>
+            
+            <!-- CLEAR FLAG BUTTON -->
+            ${word.needsEdit ? `<button class="add-btn small" style="background: var(--success); color: #fff;" onclick="clearEditFlag('${word.id}')">✓ Clear Flag</button>` : ''}
           </div>
         ` : ''}
 
@@ -1772,8 +1800,7 @@ function openWordCard(id) {
     </div>
   `;
 
-   modal.classList.remove('hidden');
-  setTimeout(() => drawWordCardTree(word, parent), 60);
+  modal.classList.remove('hidden');
 }
 function toggleWordCardSection(sectionId) {
   const el = document.getElementById(sectionId);
@@ -1796,51 +1823,6 @@ function navigateWordCard(direction) {
   
   // Open the next word
   openWordCard(currentWordCardList[nextIndex].id);
-}
-
-function drawWordCardTree(word, parent) {
-  const container = document.getElementById('word-card-tree');
-  if (!container) return;
-
-  const w = container.clientWidth;
-  const h = container.clientHeight;
-  if (!w || !h) return;
-
-  let children = (word.childIds || []).map(id => DATA.vocabulary.find(x => x.id === id)).filter(Boolean);
-  const visibleChildren = children.slice(0, 8); // Simplified cap
-
-  const centerX = w / 2;
-  const baseY = h - 60;
-
-  let svg = '';
-
-  // Trunk (current word)
-  svg += `<circle cx="${centerX}" cy="${baseY}" r="20" fill="var(--accent-ink)" opacity="0.8"/>`;
-  svg += `<text x="${centerX}" y="${baseY+5}" text-anchor="middle" font-size="10" fill="#fff" font-weight="bold">YOU</text>`;
-
-  // Parent
-  if (parent) {
-    const px = centerX - 80;
-    const py = baseY - 20;
-    svg += `<path d="M ${px} ${py} Q ${(px+centerX)/2} ${(py+baseY)/2 + 10} ${centerX} ${baseY}" stroke="#b8906a" stroke-width="3" fill="none"/>`;
-    svg += `<g style="cursor:pointer; pointer-events: auto;" onclick="openWordCard('${parent.id}')">
-      <circle cx="${px}" cy="${py}" r="15" fill="var(--warning)" />
-      <text x="${px}" y="${py+4}" text-anchor="middle" font-size="9" fill="#000" font-weight="bold">PARENT</text>
-    </g>`;
-  }
-
-  // Children
-  visibleChildren.forEach((child, i) => {
-    const cx = 40 + (i * (w - 80) / Math.max(1, visibleChildren.length - 1));
-    const cy = 40;
-    svg += `<path d="M ${cx} ${cy} Q ${(cx+centerX)/2} ${(cy+baseY)/2 + 10} ${centerX} ${baseY}" stroke="#b8906a" stroke-width="3" fill="none"/>`;
-    svg += `<g style="cursor:pointer; pointer-events: auto;" onclick="openWordCard('${child.id}')">
-      <circle cx="${cx}" cy="${cy}" r="15" fill="var(--success)" />
-      <text x="${cx}" y="${cy+12}" text-anchor="middle" font-size="8" fill="#000" font-weight="bold">${escapeHtml((child.word||'').slice(0,6))}</text>
-    </g>`;
-  });
-
-  container.innerHTML = `<svg width="100%" height="100%" style="pointer-events: none;">${svg}</svg>`;
 }
 
 function updatePlantType(wordId, type) {
@@ -2037,6 +2019,20 @@ function renderWordCardThemeSelect(word, editing, current) {
   `;
 }
 
+function toggleReviewFilter() {
+  gardenReviewFilter = !gardenReviewFilter;
+  renderGardenList();
+}
+
+function clearEditFlag(wordId) {
+  const word = DATA.vocabulary.find(w => w.id === wordId);
+  if (word) {
+    word.needsEdit = false;
+    saveData(DATA);
+    openWordCard(wordId); // Refresh the card
+    if (gardenReviewFilter) renderGardenList(); // Refresh the list if we are looking at it
+  }
+}
 // ─── FORM MUTATIONS ────────────────────────
 
 function addWordForm(id) {
@@ -2065,14 +2061,6 @@ function updateWordFormField(id, index, key, value) {
   if (!word || !word.forms || !word.forms[index]) return;
   word.forms[index][key] = value;
   saveData(DATA);
-}
-
-function toggleEditSection() {
-  const section = document.getElementById('edit-section');
-  const icon = document.getElementById('edit-toggle-icon');
-  if (!section) return;
-  const isHidden = section.classList.toggle('hidden');
-  icon.textContent = isHidden ? '▼' : '▲';
 }
 
 function toggleAllBranches(wordId) {
@@ -2169,15 +2157,6 @@ function waterWord(id) {
       if (gardenSessionActive) gardenSessionStats.watered++;
   word.lastWatered = localDateStr();
   updateWordStage(word);
-    // Check if it just hit 30 waters (Mastery Time)
-  if (word.waters === 30) {
-    // We still save the water count, but trigger the modal
-    saveData(DATA);
-    setTimeout(() => {
-      openMasteryTest(word.id);
-    }, 2500); // Wait for the pulse/watering animation to finish
-    return; 
-  }
   saveData(DATA);
 
   // 6. Cleanup and refresh the card after animation
@@ -2860,28 +2839,6 @@ function hasBranchRelation(aId, bId) {
   if ((a.childIds || []).includes(bId) || (b.childIds || []).includes(aId)) return true;
   return false;
 }
-
-
-// Simple deterministic PRNG
-function hashString(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = (h * 16777619) >>> 0;
-  }
-  return h;
-}
-
-function mulberry32(a) {
-  return function () {
-    a |= 0;
-    a = (a + 0x6D2B79F5) | 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 // ════════════════theme sorting// ═══════════════════════════════════════════════
 
 function toggleGardenEditMode() {
@@ -3115,9 +3072,6 @@ function renderUnthemedWordsList() {
 // REGION DRAWING 
 // ═══════════════════════════════════════════════
 
-let gardenRegionDrawing = null;   // {startX, startY, el}
-
-
 // ─── REGION DELETION ────────────────────────
 function deleteGardenRegion(slug) {
   if (!isEditable()) return;
@@ -3127,15 +3081,6 @@ function deleteGardenRegion(slug) {
   delete DATA.gardenThemeRegions[slug];
   saveData(DATA);
   renderGarden();
-}
-
-// ─── COLOR HELPERS ───────────────────────────
-function hexToRgba(hex, alpha) {
-  const h = hex.replace('#', '');
-  const r = parseInt(h.substring(0, 2), 16);
-  const g = parseInt(h.substring(2, 4), 16);
-  const b = parseInt(h.substring(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 function openBulkEditModal() {
@@ -3160,7 +3105,7 @@ function openBulkEditModal() {
         <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
           ${incomplete.map(w => `
             <div style="border-bottom: 1px dashed var(--border-soft); padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center;">
-              <span style="width: 120px; font-weight: bold; font-size: 0.8rem;">${w.word}</span>
+              <span style="width: 120px; font-weight: bold; font-size: 0.8rem;">${escapeHtml(w.word)}</span>
               
               <select class="bulk-theme" data-id="${w.id}" style="flex: 1; font-size: 0.7rem;">
                 <option value="">— Theme —</option>
@@ -3233,7 +3178,7 @@ function openBulkFormsModal() {
           <p style="font-size:0.75rem; color:var(--text-dim); margin-bottom:1rem;">Fill out the alt forms for these words. Leave blank if the word doesn't change.</p>
           ${wordsWithoutForms.map(w => `
             <div style="border-bottom: 1px dashed var(--border-soft); padding: 0.75rem 0; display: flex; gap: 0.5rem; align-items: center;">
-              <span style="width: 120px; font-weight: bold; font-size: 0.8rem; color: ${LANGUAGES[w.language].accent};">${w.word}</span>
+              <span style="width: 120px; font-weight: bold; font-size: 0.8rem; color: ${LANGUAGES[w.language].accent};">${escapeHtml(w.word)}</span>
               
               <input type="text" class="bulk-form-text" data-id="${w.id}" placeholder="Alt form..." style="flex: 2; font-size: 0.75rem;">
               <select class="bulk-form-gender" data-id="${w.id}" style="flex: 1; font-size: 0.7rem;">
@@ -3843,10 +3788,6 @@ function startStudySession() {
     alert(mode === 'grammar' ? 'No words with alt forms found in this selection.' : 'No words match your filters.');
     return;
   }
-  if (!words.length) {
-    alert('No words match your filters.');
-    return;
-  }
 
   studySession = {
     id: 'session-' + Date.now(),
@@ -3928,20 +3869,29 @@ function renderStudyCard(targetId = 'vocab-content') {
       ${word.reading ? `<div class="study-card-reading">(${escapeHtml(word.reading)})</div>` : ''}
       <div class="study-card-divider"></div>
       <div class="study-card-meaning">${escapeHtml(word.meaning || '—')}</div>
-      <div class="study-card-meta">
-        <span>Type: ${escapeHtml(word.wordType || '—')}</span>
-        <span>Theme: ${escapeHtml(word.theme || '—')}</span>
-        <span>Waters: ${word.waters || 0}</span>
-      </div>
-    </div>
+    </div>  
+  
   `;
 
   container.innerHTML = `
     <div class="study-session-wrap">
-      <div class="study-session-header">
-        <span>Card ${s.currentIndex + 1} / ${total}</span>
+         <div class="study-session-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span>Card ${s.currentIndex + 1} / ${total}</span>
+          
+          <!-- SMALL FLAG BUTTON -->
+          <button onclick="flagStudyCard('${word.id}')" 
+                  title="Flag for edit"
+                  style="background: transparent; border: none; cursor: pointer; font-size: 1.1rem; padding: 0; opacity: 0.6; transition: opacity 0.2s;"
+                  onmouseover="this.style.opacity='1'" 
+                  onmouseout="this.style.opacity='0.6'">
+            ⚠️
+          </button>
+        </div>
+        
         <button class="study-exit-btn" onclick="closeStudyMode()">Exit</button>
       </div>
+
       <div class="study-card ${studyFlipped ? 'flipped' : ''}" id="study-card" onclick="flipStudyCard()">
         <div class="study-card-inner">
           <div class="study-card-face study-card-front">
@@ -3971,6 +3921,20 @@ function flipStudyCard() {
   if (!card) return;
   studyFlipped = !studyFlipped;
   card.classList.toggle('flipped', studyFlipped);
+}
+
+//flag cards for review/edit
+
+function flagStudyCard(wordId) {
+  const word = DATA.vocabulary.find(w => w.id === wordId);
+  if (!word) return;
+  
+  word.needsEdit = true;
+  saveData(DATA);
+  
+  alert("⚠️ Word flagged for editing. It will appear in the 'Under Review' list.");
+  
+  gradeStudyCard(1); 
 }
 
 // ─── GRADING ─────────────────────────────────
@@ -4210,33 +4174,6 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape') closeStudyMode();
 });
 
-// ─── HISTORY VIEW ────────────────────────────
-function renderStudyHistory() {
-  const sessions = DATA.studySessions || [];
-  if (!sessions.length) {
-    return '<div class="lang-empty">No study sessions yet.</div>';
-  }
-  const totalTime = sessions.reduce((a, s) => a + (s.durationMinutes || 0), 0);
-  const totalReviewed = sessions.reduce((a, s) => a + (s.wordsReviewed || 0), 0);
-  const totalKnew = sessions.reduce((a, s) => a + (s.knew || 0), 0);
-  const avgRecall = totalReviewed ? Math.round((totalKnew / totalReviewed) * 100) : 0;
-
-  const recent = [...sessions].reverse().slice(0, 10).map(s => {
-    const recall = s.wordsReviewed ? Math.round((s.knew / s.wordsReviewed) * 100) : 0;
-    return `<div class="garden-sidebar-row">
-      <span>${s.date}</span>
-      <strong>${s.wordsReviewed} cards · ${recall}% · ${s.durationMinutes}m</strong>
-    </div>`;
-  }).join('');
-
-  return `
-    <div class="garden-sidebar-row"><span>Total sessions</span><strong>${sessions.length}</strong></div>
-    <div class="garden-sidebar-row"><span>Total time</span><strong>${totalTime}m</strong></div>
-    <div class="garden-sidebar-row"><span>Avg recall</span><strong>${avgRecall}%</strong></div>
-    <div class="garden-sidebar-title" style="margin-top:0.75rem;">Recent</div>
-    ${recent}
-  `;
-}
 //theme selector for study mode
 function setStudyThemeFilter(slug) {
   DATA.settings.study.themeFilter = slug;
@@ -4416,7 +4353,6 @@ function renderPalaceRoom(container, roomId) {
   );
   const canStudy = slotsWithWords.length >= 1;
 
-  // Build Level Switcher
   let levelSwitcher = '';
   if (room.levels.length > 1) {
     levelSwitcher = `
@@ -4431,11 +4367,21 @@ function renderPalaceRoom(container, roomId) {
     `;
   }
 
+  const currentRoomIndex = PALACE_ROOMS.findIndex(r => r.id === roomId);
+  const prevRoom = PALACE_ROOMS[currentRoomIndex === 0 ? PALACE_ROOMS.length - 1 : currentRoomIndex - 1];
+  const nextRoom = PALACE_ROOMS[currentRoomIndex === PALACE_ROOMS.length - 1 ? 0 : currentRoomIndex + 1];
+
   container.innerHTML = `
     <div class="palace-room-view">
       <div class="palace-room-toolbar">
         <button class="palace-back-btn" onclick="closePalaceRoom()">← Rooms</button>
-        <div class="palace-room-title">${room.icon} ${room.name}</div>
+        
+        <!-- NEW ARROWS -->
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <button class="palace-btn" onclick="openPalaceRoom('${prevRoom.id}')" title="Previous Room">‹</button>
+          <div class="palace-room-title">${room.icon} ${room.name}</div>
+          <button class="palace-btn" onclick="openPalaceRoom('${nextRoom.id}')" title="Next Room">›</button>
+        </div>
         <div class="palace-room-actions">
           ${admin ? `
             <button class="palace-btn ${palaceEditMode ? 'active' : ''}"
@@ -6383,7 +6329,8 @@ function gradeMastery(wordId, score) {
   if (modal) modal.remove();
 
   if (score === 100) {
-        if (gardenSessionActive) gardenSessionStats.matured++;
+    promptedMasteryWords.delete(wordId);
+    if (gardenSessionActive) gardenSessionStats.matured++;
     word.stage = 'mature';
     
     // Move descendants too
@@ -6395,12 +6342,14 @@ function gradeMastery(wordId, score) {
     alert("🌳 Moved to the Orchard!");
 
   } else if (score === 50) {
+    promptedMasteryWords.delete(wordId);
     // MINOR MISTAKES: Drop one stage (Trunk = 12)
     word.waters = 12; 
     updateWordStage(word);
     alert("Dropped back to Trunk. Keep practicing!");
 
   } else {
+    promptedMasteryWords.delete(wordId);
     // MANY MISTAKES: Drop two stages (Sapling = 6)
     word.waters = 6;
     updateWordStage(word);
