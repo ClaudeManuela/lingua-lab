@@ -1181,7 +1181,7 @@
   font-family: var(--font-pixel);
   background: transparent;
   border: none;
-  text-align: left; /* Changed from right to left for better readability */
+  text-align: left; 
   cursor: pointer;
   font-size: 0.8rem;
   color: var(--text-main);
@@ -1199,32 +1199,30 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end; /* Anchors the image to the bottom */
+  justify-content: flex-end; 
   cursor: pointer;
   transition: transform 0.15s;
   z-index: 5;
   user-select: none;
-  width: 120px; /* Base width for the image container */
-  height: 120px; /* Base height */
+  width: 120px; 
+  height: 120px; 
 }
 
 .garden-plant-img {
   width: 100%;
   height: 100%;
-  pointer-events: none; /* Let clicks pass through to the div */
-  /* Remove pixelation for these watercolor images */
+  pointer-events: none; 
   image-rendering: auto; 
 }
 
-/* Keep the label styles you already have, just remove the max-width */
 .garden-plant-label {
-  font-size: 0.75rem; /* Default, JS overrides this */
+  font-size: 0.75rem; 
   color: #ffffff;
   background: rgba(0,0,0,0.6);
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
   letter-spacing: 0.5px;
-  margin-top: -10px; /* Pulls the label slightly into the dirt area */
+  margin-top: -10px; 
   white-space: nowrap;
   pointer-events: none;
   transition: font-size 0.3s ease, transform 0.3s ease;
@@ -1238,17 +1236,15 @@
   width: 100%;
   height: 100%;
   pointer-events: none; 
-  z-index: 1; /* Behind the plants, in front of the dirt */
+  z-index: 1; 
 }
 
 .garden-branches-svg path {
   fill: none;
-  stroke: #8a5a44; /* A nice earthy vine brown color */
+  stroke: #8a5a44; 
   stroke-width: 4;
   stroke-linecap: round;
 }
-
-/* ═══ WATERING & PULSE ANIMATIONS ═══ */
 
 /* ═══ WATERING & PULSE ANIMATIONS ═══ */
 
@@ -1401,4 +1397,384 @@
   font-weight: bold;
   text-align: center;
   flex: 1;
+}
+
+/* ═══ BTS TAB ═══ */
+.pill-bts.active {
+  background: #d99b3d; /* Amber color to stand out */
+  color: #fff;
+}
+
+/* ═══ BTS HUB ═══ */
+.bts-container {
+  padding: 2rem;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.bts-header h2 {
+  font-family: var(--font-pixel);
+  margin-bottom: 0.5rem;
+}
+
+.bts-filter-bar {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.bts-filter {
+  background: var(--bg-input);
+  border: 2px solid var(--border-main);
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+}
+
+.bts-filter.active {
+  background: var(--accent-ink);
+  color: #fff;
+}
+
+.bts-session-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.bts-session-card {
+  background: var(--paper-bg);
+  border: 2px solid var(--border-main);
+  padding: 1rem;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 rgba(0,0,0,0.1);
+}
+
+.bts-card-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-dim);
+}
+
+.bts-card-snippet {
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+/* ═══ BTS STUDIO (Split Pane) ═══ */
+.bts-studio-layout {
+  display: flex;
+  height: 100%;
+  background: var(--bg-main);
+}
+
+.bts-canvas {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border-right: 2px solid var(--border-main);
+  background: var(--paper-bg);
+}
+
+.bts-canvas-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.bts-prompt-box {
+  background: var(--bg-input);
+  border: 2px dashed var(--border-soft);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+  font-style: italic;
+  color: var(--text-main);
+  min-height: 100px;
+}
+
+.bts-input-area textarea {
+  width: 100%;
+  padding: 1rem;
+  font-family: var(--font-pixel);
+  font-size: 1.1rem;
+  border: 2px solid var(--border-main);
+  background: #fff;
+  resize: vertical;
+  min-height: 150px;
+}
+
+.bts-controls {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* ═══ BTS TOOLKIT (Right Pane) ═══ */
+.bts-toolkit {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  padding: 1.5rem;
+}
+
+.bts-toolkit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  border-bottom: 2px dashed var(--border-soft);
+  padding-bottom: 0.5rem;
+}
+
+.bts-word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex: 1;
+  align-content: flex-start;
+  overflow-y: auto;
+}
+
+.bts-word-pill {
+  background: var(--paper-bg);
+  border: 2px solid var(--border-main);
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+  transition: transform 0.1s;
+}
+
+.bts-word-pill:hover {
+  transform: translateY(-2px);
+  background: var(--accent-ice);
+}
+
+.bts-toolkit-footer {
+  margin-top: 1rem;
+  border-top: 2px dashed var(--border-soft);
+  padding-top: 1rem;
+}
+/* ═══ BTS CONTAINER ═══ */
+.bts-container {
+  padding: 2rem;
+  height: 100%;
+  overflow-y: auto;
+  position: relative; /* Required for the fixed memo */
+}
+
+/* ═══ THE MEMO PAD (Popup) ═══ */
+.bts-memo-pad {
+  background: #fff9c4;
+  border: 2px solid #fbc02d;
+  padding: 1.5rem 1.5rem 1.5rem 2rem;
+  box-shadow: 6px 6px 0 rgba(0,0,0,0.2);
+  transform: rotate(-1.5deg);
+  font-family: 'Courier New', monospace;
+  color: #4a3b00;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.bts-memo-pad.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.9) rotate(0deg);
+}
+
+/* ═══ THE MEMO PAD SIDEBAR ═══ */
+.bts-memo-sidebar {
+  width: 280px;
+  flex-shrink: 0;
+}
+
+.bts-memo-pad {
+  background: #fff9c4; /* Sticky note yellow */
+  border: 2px solid #fbc02d;
+  padding: 1.5rem 1.5rem 1.5rem 2rem;
+  position: relative;
+  box-shadow: 4px 4px 0 rgba(0,0,0,0.15);
+  transform: rotate(-1deg); /* Slight tilt for realism */
+  font-family: 'Courier New', monospace;
+  color: #4a3b00;
+}
+
+.bts-memo-pin {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.5rem;
+  text-shadow: 2px 2px 2px rgba(0,0,0,0.2);
+}
+
+.bts-memo-pad h3 {
+  font-family: var(--font-pixel);
+  margin-bottom: 1rem;
+  font-size: 1rem;
+  border-bottom: 2px dashed #fbc02d;
+  padding-bottom: 0.5rem;
+}
+
+.bts-memo-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.bts-memo-list li {
+  margin-bottom: 0.75rem;
+}
+
+/* ═══ MAIN STUDIO AREA ═══ */
+.bts-main-content {
+  flex: 1;
+  min-width: 0; /* Prevents flex overflow */
+}
+
+.bts-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--border-main);
+  padding-bottom: 1rem;
+}
+
+.bts-header h2 {
+  font-family: var(--font-pixel);
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .bts-hub-layout {
+    flex-direction: column;
+    padding: 1rem;
+    gap: 1rem;
+  }
+  
+  .bts-memo-sidebar {
+    width: 100%;
+  }
+
+  .bts-memo-pad {
+    transform: rotate(0deg); /* Straighten on mobile */
+  }
+  
+  .bts-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+}
+/* ═══ BTS STUDIO (Split Pane) ═══ */
+.bts-studio-layout {
+  display: flex;
+  height: 100%;
+  background: var(--bg-main);
+}
+
+.bts-canvas {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border-right: 2px solid var(--border-main);
+  background: var(--paper-bg);
+}
+
+.bts-canvas-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.bts-prompt-box {
+  background: var(--bg-input);
+  border: 2px dashed var(--border-soft);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+  font-style: italic;
+  color: var(--text-main);
+  min-height: 100px;
+}
+
+.bts-input-area textarea {
+  width: 100%;
+  padding: 1rem;
+  font-family: var(--font-pixel);
+  font-size: 1.1rem;
+  border: 2px solid var(--border-main);
+  background: #fff;
+  resize: vertical;
+  min-height: 150px;
+}
+
+.bts-controls {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* ═══ BTS TOOLKIT (Right Pane) ═══ */
+.bts-toolkit {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  padding: 1.5rem;
+}
+
+.bts-toolkit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  border-bottom: 2px dashed var(--border-soft);
+  padding-bottom: 0.5rem;
+}
+
+.bts-word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex: 1;
+  align-content: flex-start;
+  overflow-y: auto;
+}
+
+.bts-word-pill {
+  background: var(--paper-bg);
+  border: 2px solid var(--border-main);
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+  transition: transform 0.1s;
+}
+
+.bts-word-pill:hover {
+  transform: translateY(-2px);
+  background: var(--accent-ice);
+}
+
+.bts-toolkit-footer {
+  margin-top: 1rem;
+  border-top: 2px dashed var(--border-soft);
+  padding-top: 1rem;
 }

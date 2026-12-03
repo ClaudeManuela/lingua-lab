@@ -556,6 +556,26 @@ const PALACE_ROOMS = [
   {
     id: 'places', name: 'Places', theme: 'places', icon: '🗺️',
     levels: [{ name: 'Places', background: 'assets/palace/places.png', color:'#c7d0eb' }]
+  },
+  {
+    id: 'actions', name: 'Actions', theme: 'actions', icon: '🏃', 
+    levels: [{ name: 'Actions', background: 'assets/palace/actions.png', color: '#f2a82a' }]
+  },
+  {
+    id: 'transport', name: 'Transport', theme: 'transport', icon: '🚌',
+    levels: [{ name: 'Transport', background: 'assets/palace/transport.png', color: '#087281' }]
+  },
+  {
+    id: 'home', name: 'Home', theme: 'home', icon: '🏡',
+    levels: [{ name: 'Home', background: 'assets/palace/home.png', color: '#f461a0' }]
+  },
+  {
+    id: 'time', name: 'Time', theme: 'time', icon: '⏱',
+    levels: [{ name: 'Time', background: 'assets/palace/time.png', color: '#92e7ea' }]
+  },
+  {
+    id:'family', name: 'Family', theme: 'family', icon: '🏠',
+    levels: [{ name: 'Family', background: 'assets/palace/family.png', color: '#55f22a' }]
   }
 ];
 
