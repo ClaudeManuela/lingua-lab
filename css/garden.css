@@ -1778,3 +1778,209 @@
   border-top: 2px dashed var(--border-soft);
   padding-top: 1rem;
 }
+.bts-studio-layout {
+  display: flex;
+  height: 100%;
+  gap: 1.5rem;
+}
+
+.bts-canvas {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.bts-toolkit {
+  flex: 1;
+  background: var(--bg-card);
+  border-left: 2px solid var(--border-soft);
+  padding: 1rem;
+}
+.bts-link-pill {
+  display: inline-block;
+  background: var(--bg-input);
+  border: 2px solid var(--border-main);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  color: var(--accent-ink);
+  text-decoration: none;
+  margin-top: 0.5rem;
+}
+.bts-link-pill:hover {
+  background: var(--accent-ice);
+}
+
+.bts-word-pill[draggable="true"] {
+  cursor: grab;
+}
+
+.bts-word-pill[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.bts-word-unfamiliar {
+  border-style: dashed;
+  opacity: 0.75;
+}
+
+#bts-bank-canvas {
+  align-content: flex-start;
+}
+
+.bts-summary-text {
+  background: var(--bg-input);
+  border: 2px solid var(--border-main);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  white-space: normal;
+}
+
+.bts-summary-text h3,
+.bts-summary-vocabulary h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.bts-summary-text p {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.bts-summary-translation {
+  margin-top: 1rem;
+}
+
+.bts-summary-vocabulary {
+  margin: 1.25rem 0;
+  padding: 1rem 0;
+  border-top: 2px dashed var(--border-soft);
+  border-bottom: 2px dashed var(--border-soft);
+}
+
+.bts-summary-vocabulary-header,
+.bts-summary-word-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.bts-summary-vocabulary-header {
+  margin-bottom: 0.75rem;
+}
+
+#bts-summary-word-list {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.bts-summary-word-row {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px dashed var(--border-soft);
+}
+
+.bts-summary-word-status,
+.bts-summary-empty {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.bts-add-word-btn {
+  flex: 0 0 2rem;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--success);
+  background: var(--paper-bg);
+  color: var(--success);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bts-add-word-btn:hover:not(:disabled) {
+  background: var(--success);
+  color: var(--text-inverse);
+}
+
+.bts-accuracy-text {
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bts-accuracy-correct {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.bts-accuracy-misplaced {
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.bts-accuracy-incorrect {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.bts-accuracy-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0.5rem 0 1rem;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+
+.bts-accuracy-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.bts-accuracy-legend i {
+  width: 0.7rem;
+  height: 0.7rem;
+  display: inline-block;
+  border-radius: 50%;
+}
+
+.bts-accuracy-legend .bts-accuracy-correct {
+  background: var(--success);
+}
+
+.bts-accuracy-legend .bts-accuracy-misplaced {
+  background: var(--warning);
+}
+
+.bts-accuracy-legend .bts-accuracy-incorrect {
+  background: var(--danger);
+}
+
+.bts-history-attempt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 700px) {
+  .bts-studio-layout {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .bts-canvas {
+    border-right: 0;
+    padding: 1rem;
+  }
+
+  .bts-toolkit {
+    border-left: 0;
+    border-top: 2px solid var(--border-soft);
+    min-height: 180px;
+  }
+}
