@@ -1272,7 +1272,8 @@ function confirmReset() {
 async function init() {
   console.log('Lingua Lab booting...');
 
-  DATA = await loadFromCloud();
+DATA = await loadFromCloud();
+updateDashboard();  
   console.log('Loaded', DATA.dailyLogs?.length || 0, 'entries');
 
   checkEditMode();
@@ -1308,26 +1309,37 @@ function toggleMode() {
   localStorage.setItem('linguaLabMode', newMode);
   applyMode(newMode);
 }
-
-// ─── PAGE ROUTING ────────────────────────────
 function showPage(pageId) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  const page = document.getElementById(pageId);
-  if (page) page.classList.add('active');
+  const coverPage = document.getElementById('cover-page');
+  const notebookPage = document.getElementById('notebook-page');
 
-  // Nav bar visible only on interior pages
-  const navBar = document.getElementById('nav-bar');
-  if (navBar) {
-    if (pageId === 'cover-page') {
-      navBar.classList.add('hidden');
-      document.body.classList.remove('has-nav');
-    } else {
-      navBar.classList.remove('hidden');
-      document.body.classList.add('has-nav');
-    }
+  if (!coverPage || !notebookPage) return;
+
+  if (pageId === 'cover-page') {
+    coverPage.classList.remove('hidden');
+    coverPage.classList.add('active');
+    notebookPage.classList.add('hidden');
+    notebookPage.classList.remove('active');
+    return;
   }
 
-  window.scrollTo(0, 0);
+  coverPage.classList.add('hidden');
+  coverPage.classList.remove('active');
+  notebookPage.classList.remove('hidden');
+  notebookPage.classList.add('active');
+
+  // Change only the notebook's direct child pages, not the notebook wrapper.
+  notebookPage.querySelectorAll(':scope > .page').forEach(page => {
+    page.classList.remove('active');
+  });
+
+  const target = document.getElementById(
+    pageId === 'notebook-page' ? 'toc-page' : pageId
+  );
+
+  if (target && target.parentElement === notebookPage) {
+    target.classList.add('active');
+  }
 }
 
 function openNotebook() {

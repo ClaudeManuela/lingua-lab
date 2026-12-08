@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lingua Lab — 90-Day Korean Experiment</title>
+  <title>Claude's Language Lab</title>
+  
+  <!-- CSS -->
   <link rel="stylesheet" href="css/pixel-theme.css">
   <link rel="stylesheet" href="css/book.css">
   <link rel="stylesheet" href="css/log-form.css">
@@ -16,298 +18,201 @@
   <link rel="stylesheet" href="css/vocabulary.css">
   <link rel="stylesheet" href="css/palace.css">
   <link rel="stylesheet" href="css/notes.css">
+
+  <!-- External Libraries -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
-
 </head>
 <body>
 
-  <!-- TOP BAR -->
-  <div class="top-bar">
-    <div class="top-bar-title">Lingua Lab</div>
-    <div style="display: flex; gap: 0.5rem;">
-      <button class="mode-toggle-btn" onclick="openSettings()" title="Settings">SETTINGS</button>
-      <button class="mode-toggle-btn" id="mode-toggle" onclick="toggleMode()">DAY</button>
+  <!-- ========================================== -->
+  <!-- LAYER 1: THE FRONT DOOR (DASHBOARD)        -->
+  <!-- ========================================== -->
+  <div id="cover-page" class="page active dark-mode">
+    
+    <!-- ASCII BACKGROUND CANVAS -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Top Right Controls -->
+    <div class="dashboard-top-controls">
+      <button class="dash-btn" onclick="toggleDashboardTheme()">🌗 Toggle Theme</button>
+      <div class="bg-controls">
+        <button class="dash-btn" onclick="prevBackground()">‹ BG</button>
+        <button class="dash-btn" onclick="nextBackground()">BG ›</button>
+      </div>
     </div>
-  </div>
 
-  <!-- NAV BAR (visible on interior pages only) -->
-  <div class="nav-bar hidden" id="nav-bar">
-    <button class="nav-btn" onclick="closeBook()">CLOSE BOOK</button>
-    <div class="nav-title">Lingua Lab</div>
-    <button class="nav-btn" onclick="goToSection('toc')">TABLE OF CONTENTS</button>
-  </div>
+    <!-- THE MAIN DASHBOARD CARD -->
+    <div class="dashboard-card">
+      
+      <!-- LEFT SIDE: Avatar -->
+      <div class="dashboard-avatar-window">
+        <div class="avatar-frame">
+          <img id="spriteImage" src="assets/glasses/frame1.png" alt="Avatar">
+        </div>
+        <div class="avatar-controls">
+          <button onclick="cycleAnim(-1)">‹</button>
+          <button onclick="togglePause()" id="pauseBtn">⏸</button>
+          <button onclick="cycleAnim(1)">›</button>
+        </div>
+        <div class="avatar-label">Hi, I'm Claude</div>
+      </div>
 
-  <!-- EDIT BANNER -->
-  <div id="edit-banner" class="edit-banner hidden">
-    <span>EDIT MODE ACTIVE</span>
-    <button onclick="exitEditMode()">EXIT</button>
-  </div>
+      <!-- RIGHT SIDE: The Tabs -->
+      <div class="dashboard-info">
+        
+        <!-- THE ASCII ANIMATION GOES AT THE TOP -->
+        <canvas id="animation" width="600" height="150" style="margin-bottom: 1rem; width: 100%; height: auto;"></canvas>
 
-  <!-- PAGE 1: COVER -->
-  <div id="cover-page" class="page active">
-    <div class="book-cover" id="notebook" onclick="openNotebook()">
+        <!-- The Main Tabs -->
+        <div class="dash-tabs">
+          <button class="dash-tab active" onclick="setDashTab('stats')">STATS</button>
+          <button class="dash-tab" onclick="setDashTab('terminal')">TERMINAL</button>
+          <button class="dash-tab" onclick="setDashTab('levels')">LEVELS</button>
+        </div>
 
-      <!-- WHITE LABEL SECTION -->
-      <div class="cover-label">
-        <div class="cover-label-row">
-
-          <div class="cover-label-info">
-            <div class="cover-title-main">90-Day Korean Experiment</div>
-            <div class="cover-byline">by Claude Manuela</div>
-            <div class="cover-day-line">Day <span id="cover-day">1</span> / 90</div>
-            <div class="cover-open-hint">[ TAP TO OPEN ]</div>
-          </div>
-
-            <div class="cover-label-avatar">
-            <div class="pixel-avatar" id="avatar" data-state="idle">
-              <div class="css-head"></div>
-              <div class="css-body"></div>
+        <!-- TAB 1: Aggregated Stats (Now terminal style by default) -->
+        <div id="tab-stats" class="tab-content active">
+          <div id="stats-container" class="stats-digital" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
+            <div class="stat-item">
+              <span class="stat-label">languages studied</span>
+              <strong id="dash-lang-count" class="stat-value">0</strong>
             </div>
-            <div class="avatar-mini-status" id="avatar-mini-status" data-day="1">
-              <span>Energy <span id="cover-energy">—</span></span>
-              <span>Streak <span id="cover-streak">0</span>d</span>
-              <span class="avatar-state-label" id="avatar-state-label">idle</span>
+            <div class="stat-item">
+              <span class="stat-label">words known</span>
+              <strong id="dash-total-words" class="stat-value">0</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">hours studied</span>
+              <strong id="dash-total-hours" class="stat-value">0</strong>
             </div>
           </div>
-
         </div>
-      </div>
 
-      <!-- DATA SECTIONS BELOW LABEL -->
-      <div class="cover-divider"></div>
-
-      <div class="cover-section-title">Korean Hours Logged</div>
-
-      <div class="hours-row">
-        <span class="hours-label">STUDY:</span>
-        <div class="hours-bar-bg">
-          <div class="hours-bar-fill study" id="bar-study"></div>
+        <!-- TAB 2: Terminal History -->
+        <div id="tab-terminal" class="tab-content" style="display: none;">
+          <div class="terminal-window">
+            <div class="terminal-line">> fetch daily_summary</div>
+            <div class="terminal-output" id="terminal-daily-summary">
+              Loading today's data...
+            </div>
+            <div class="terminal-line">> status</div>
+            <div class="terminal-output">All systems operational. Ready to learn.</div>
+          </div>
         </div>
-        <span class="hours-value" id="val-study">0.0h</span>
-      </div>
 
-      <div class="hours-row">
-        <span class="hours-label">MEDIA:</span>
-        <div class="hours-bar-bg">
-          <div class="hours-bar-fill media" id="bar-media"></div>
+        <!-- TAB 3: Language Levels -->
+        <div id="tab-levels" class="tab-content" style="display: none;">
+          <div class="dash-lang-list" id="dash-lang-list">
+            <!-- Populated by JS -->
+          </div>
         </div>
-        <span class="hours-value" id="val-media">0.0h</span>
+
+        <button class="enter-btn" onclick="enterLab()" style="margin-top: 1rem;">[ ENTER LAB ]</button>
+      </div> <!-- END dashboard-info -->
+    </div> <!-- END dashboard-card -->
+  </div> <!-- END COVER PAGE -->
+
+  <!-- ========================================== -->
+  <!-- LAYER 2: THE NOTEBOOK (THE LAB)            -->
+  <!-- ========================================== -->
+  <div id="notebook-page" class="page hidden">
+    
+    <!-- TOP BAR -->
+    <div class="top-bar" id="lab-top-bar">
+      <div class="top-bar-title">CLAUDE'S LANGUAGE LAB</div>
+      <div style="display: flex; gap: 0.5rem;">
+        <button class="mode-toggle-btn" onclick="openSettings()">SETTINGS</button>
+        <button class="mode-toggle-btn" id="mode-toggle" onclick="toggleMode()">DAY</button>
+        <button class="mode-toggle-btn" onclick="exitLab()" style="background: var(--danger); color: white;">CLOSE BOOK</button>
       </div>
-
-      <div class="hours-row">
-        <span class="hours-label">TOTAL:</span>
-        <div class="hours-bar-bg">
-          <div class="hours-bar-fill total" id="bar-total"></div>
-        </div>
-        <span class="hours-value" id="val-total">0.0h</span>
-      </div>
-
-      <div class="cover-divider"></div>
-
-      <div class="cover-section-title">Quick Glance</div>
-      <div class="glance-grid">
-        <div>Korean: <strong id="glance-korean">0.0h</strong></div>
-        <div>Maint: <strong id="glance-maint">0.0h</strong></div>
-        <div>Intrusions: <strong id="glance-intrusions">0</strong></div>
-        <div>Headache: <strong id="glance-headache">—</strong></div>
-        <div>Words: <strong id="glance-words">0</strong></div>
-        <div>Vocab: <strong id="glance-vocab">—</strong></div>
-      </div>
-
-      <div class="cover-divider"></div>
-
-      <div class="cover-section-title">Favourite Word This Week</div>
-      <div class="fav-word-box">
-        <div class="fav-word-korean" id="fav-word-kr">—</div>
-        <div class="fav-word-meaning" id="fav-word-meaning">Add one from the notes section</div>
-      </div>
-
-
-            <!-- QUICK ACCESS (Claude Only) -->
-     <div id="cover-quick-access" class="hidden">
-  <nav class="menu" aria-label="Main Menu" onclick="event.stopPropagation();">
-    <input type="checkbox" id="toggle" name="cb" class="visually-hidden" />
-    <label for="toggle" aria-controls="menu-list" aria-label="Open/Close Menu">
-      <span class="burger" aria-hidden="true">
-        <span></span><span></span><span></span>
-      </span>
-    </label>
-    <ul class="menu-list">
-      <li style="--i: 0">
-        <a href="#" onclick="event.stopPropagation(); goToSection('logs')" title="Daily Log">📓</a>
-      </li>
-      <li style="--i: 1">
-      <a href="#" onclick="event.stopPropagation(); goToSection('vocabulary')" title="Vocabulary">📖</a>
-      </li>
-      <li style="--i: 2">
-        <a href="#" onclick="event.stopPropagation(); goToSection('levels')" title="Levels & Stats">📈</a>
-      </li>
-      <li style="--i: 3">
-        <a href="#" onclick="event.stopPropagation(); goToSection('results')" title="Results">📊</a>
-      </li>
-      <li style="--i: 4">
-        <a href="#" onclick="event.stopPropagation(); showPage('notes-page'); startLiveSession();" title="Live Session">⏱</a>
-      </li>
-      <li style="--i: 5">
-        <a href="#" onclick="event.stopPropagation(); goToSection('notes')" title="Notes">📝</a>
-      </li>
-    </ul>
-  </nav>
-</div>
-      <!-- BRAND CHIP -->
-      <div class="cover-brand">
-        <div class="brand-chip">LL</div>
-        <div class="brand-text">
-          <div class="brand-name">Claude's Language Lab</div>
-          <div class="brand-sub">A5 • 7mm ruled • No. 3</div>
-        </div>
-      </div>
-
     </div>
-  </div>
 
-  <!-- PAGE 2: TOC -->
-  <div id="notebook-page" class="page">
-    <div class="book-spread">
+    <!-- EDIT BANNER -->
+    <div id="edit-banner" class="edit-banner hidden">
+      <span>EDIT MODE ACTIVE</span>
+      <button onclick="exitEditMode()">EXIT</button>
+    </div>
 
+    <!-- TOC PAGE -->
+    <div id="toc-page" class="page active">
       <div class="book-page">
         <h2>Table of Contents</h2>
         <ul class="toc">
-          <li onclick="goToSection('logs')">1. LOGS <small>Daily Entries, Weekly Summaries, Media</small></li>
-       <li onclick="goToSection('vocabulary')">2. VOCABULARY <small>Study, Garden, Memory Palace</small></li>
-        <li onclick="goToSection('notes')">3. NOTES <small>Learning Log, Literature, Z-Library</small></li>
-        <li onclick="goToSection('results')">4. RESULTS <small>Test Scores, Typing, Charts</small></li>
-          <li onclick="goToSection('levels')">5. LEVELS & STATS <small>Skill Levels, Official Scores</small></li>
-          <li onclick="goToSection('graphs')">6. GRAPHS <small>Brain Map, Correlations, Trends</small></li>
+          <li onclick="goToSection('logs')">1. LOGBOOK <small>Daily Entries, Media</small></li>
+          <li onclick="goToSection('vocabulary')">2. VOCABULARY <small>Study, Garden, Palace</small></li>
+          <li onclick="goToSection('syntax')">3. SYNTAX & STUDIO <small>BTS, Translation</small></li>
+          <li onclick="goToSection('notes')">4. NOTES <small>Learning Logs, Literature</small></li>
+          <li onclick="goToSection('goals')">5. GOALS <small>Bucket List, Languages</small></li>
+          <li onclick="goToSection('fluency')">6. FLUENCY & LABS <small>Levels, Graphs</small></li>
         </ul>
-
-        <button class="back-btn" onclick="closeBook()">CLOSE BOOK</button>
       </div>
 
       <div class="book-page">
-  <div class="toc-right-columns">
-
-    <div>
-      <h2>Quick Stats</h2>
-      <div class="toc-stats-compact">
-        <div><span>Day:</span> <strong id="toc-day">1</strong></div>
-        <div><span>Korean:</span> <strong id="toc-korean">0.0</strong></div>
-        <div><span>Maint:</span> <strong id="toc-maint">0.0</strong></div>
-        <div><span>Streak:</span> <strong id="toc-streak">0</strong></div>
-        <div><span>Entries:</span> <strong id="toc-entries">0</strong></div>
-        <div><span>Backlog:</span> <strong id="toc-backlog">0</strong></div>
+        <div class="toc-right-columns">
+          <div>
+            <h2>Quick Stats</h2>
+            <div class="toc-stats-compact">
+              <div><span>Day:</span> <strong id="toc-day">1</strong></div>
+              <div><span>Korean:</span> <strong id="toc-korean">0.0</strong></div>
+              <div><span>Streak:</span> <strong id="toc-streak">0</strong></div>
+              <div><span>Entries:</span> <strong id="toc-entries">0</strong></div>
+            </div>
+          </div>
+          <div>
+            <h2>Language Levels</h2>
+            <div class="toc-lang-list" id="toc-lang-list"></div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div>
-      <h2>Language Levels</h2>
-      <div class="toc-lang-list" id="toc-lang-list"></div>
-    </div>
+    <!-- PAGES -->
+    <div id="logs-page" class="page"></div>
+    <div id="vocabulary-page" class="page"></div>
+    <div id="notes-page" class="page"></div>
+    <div id="syntax-page" class="page"></div>
+    <div id="goals-page" class="page"></div>
+    <div id="fluency-page" class="page"></div>
+    <div id="results-page" class="page"></div>
+    <div id="levels-page" class="page"></div>
+    <div id="graphs-page" class="page"></div>
 
-  </div>
-</div>
+  </div> <!-- END NOTEBOOK PAGE -->
 
-    </div>
-  </div>
-
-  <!-- PAGE 1: LOGS -->
-  <div id="logs-page" class="page"></div>
-
-  <!-- PAGE 2: VOCABULARY (Study / Garden / Palace) -->
-<div id="vocabulary-page" class="page"></div>
-
-  <!-- PAGE 3: NOTES -->
-  <div id="notes-page" class="page"></div>
-
-      <!-- PAGE 4: RESULTS -->
-  <div id="results-page" class="page"></div>
-
-  <!-- PAGE 5: LEVELS -->
-  <div id="levels-page" class="page">
-    <div class="placeholder-page">
-      <h2>Levels & Stats</h2>
-      <p>Across languages.</p>
-      <button class="back-btn" onclick="goToSection('toc')">BACK TO CONTENTS</button>
-    </div>
-  </div>
-
-  <!-- PAGE 6: GRAPHS -->
-  <div id="graphs-page" class="page">
-    <div class="placeholder-page">
-      <h2>Graphs</h2>
-      <button class="back-btn" onclick="goToSection('toc')">BACK TO CONTENTS</button>
-    </div>
-  </div>
-
-    <!-- PAGE 7: INDIVIDUAL LANGUAGE PAGE -->
-  <div id="language-page" class="page"></div>
-
-  <!-- SETTINGS MODAL -->
+  <!-- ========================================== -->
+  <!-- MODALS                                     -->
+  <!-- ========================================== -->
   <div id="settings-modal" class="modal-overlay hidden">
     <div class="modal-box">
       <div class="modal-header">
         <h2>Settings</h2>
         <button onclick="closeSettings()" class="remove-btn">X</button>
       </div>
-
       <div class="modal-body">
         <section class="settings-section">
-          <h3>Custom App Names</h3>
-          <label>
-            Hangul App Name:
-            <input type="text" id="setting-hangul-app" placeholder="e.g., Write It! Korean">
-          </label>
-          <p class="settings-hint">This appears in the activity dropdown instead of "Hangul App".</p>
-        </section>
-
-        <section class="settings-section">
           <h3>Targets</h3>
-          <label>
-            Korean Study Target (hours):
-            <input type="number" id="setting-study-target">
-          </label>
-          <label>
-            Korean Media Target (hours):
-            <input type="number" id="setting-media-target">
-          </label>
+          <label>Korean Study Target (hours): <input type="number" id="setting-study-target"></label>
+          <label>Korean Media Target (hours): <input type="number" id="setting-media-target"></label>
         </section>
-
-        <section class="settings-section">
-          <h3>Your Info</h3>
-          <label>
-            Display Name:
-            <input type="text" id="setting-name" placeholder="Your name">
-          </label>
-          <label>
-            Experiment Start Date:
-            <input type="date" id="setting-start-date">
-          </label>
-        </section>
-
-        <section class="settings-section">
-          <h3>Custom Activities</h3>
-          <div id="custom-activities-list"></div>
-          <p class="settings-hint">Custom activities you've added appear here. Delete any you no longer use.</p>
-        </section>
-
         <section class="settings-section">
           <h3>Data Management</h3>
           <button class="add-btn" onclick="exportData()">EXPORT DATA (JSON)</button>
           <button class="delete-btn" onclick="confirmReset()">RESET ALL DATA</button>
-          <p class="settings-hint">Export regularly to back up your 90-day experiment.</p>
         </section>
       </div>
-
       <div class="modal-footer">
-        <button class="save-btn" onclick="saveSettings()">SAVE SETTINGS</button>
+        <button class="save-btn" onclick="saveSettings()">SAVE</button>
         <button class="cancel-btn" onclick="closeSettings()">CANCEL</button>
       </div>
     </div>
   </div>
 
-  <!-- HELLA SCRIPTS -->
+  <!-- ========================================== -->
+  <!-- SCRIPTS                                    -->
+  <!-- ========================================== -->
   <script src="js/core/core.js"></script>
+  <script src="js/core/ascii-art.js"></script>
   <script src="js/core/vocabulary.js"></script>
   <script src="js/core/bts.js"></script>
   <script src="js/brain-map.js"></script>
@@ -319,48 +224,6 @@
   <script src="js/notes.js"></script>
   <script src="js/results.js"></script>
   <script src="js/core/graphs.js"></script>
-
-  <!-- GRAPH MODAL -->
-  <div id="graph-modal" class="modal-overlay hidden" style="z-index: 9999;">
-    <div class="modal-box" style="max-width: 900px; width: 95vw; height: 85vh; display: flex; flex-direction: column;">
-      <div class="modal-header">
-        <h2 id="graph-modal-title">Chart Title</h2>
-        <button onclick="closeModal('graph-modal')" class="remove-btn">X</button>
-      </div>
-      <div class="modal-body" style="flex: 1; position: relative; padding: 1rem; overflow-y: auto;">
-        <canvas id="modal-chart-canvas"></canvas>
-        
-        <div id="brain-map-timeline-container" style="display: none; flex-direction: column; gap: 1rem; height: 100%;">
-          <div style="position: relative; height: 200px; width: 100%; flex-shrink: 0;">
-            <canvas id="brain-timeline-chart"></canvas>
-          </div>
-          
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; flex: 1; overflow: hidden;">
-            <div style="border-right: 2px dashed var(--border-soft); padding-right: 1rem; overflow-y: auto;">
-              <div id="brain-map-day-display"></div>
-            </div>
-            
-            <div style="overflow-y: auto; padding-left: 0.5rem;">
-              <h3 id="brain-day-title" style="font-family: var(--font-pixel); margin-bottom: 1rem;">Date</h3>
-              
-              <div style="background: var(--bg-input); border: 2px solid var(--border-main); padding: 1rem; margin-bottom: 1rem;">
-                <h4 style="font-size: 0.8rem; margin-bottom: 0.5rem; text-transform: uppercase;">Physiological Data</h4>
-                <div id="brain-physio-data" style="font-size: 0.85rem; line-height: 1.8;"></div>
-              </div>
-
-              <div style="background: var(--paper-bg); border: 2px solid var(--border-main); padding: 1rem;">
-                <h4 style="font-size: 0.8rem; margin-bottom: 0.5rem; text-transform: uppercase;">Lab Note</h4>
-                <div id="brain-lab-note" style="font-size: 0.85rem; font-style: italic; color: var(--text-dim);"></div>
-              </div>
-
-              <button onclick="toggleBrainMediaInfo()" class="add-btn small" style="width: 100%; margin-top: 1rem;">Toggle Media & Extra Notes</button>
-              <div id="brain-media-info" style="display: none; margin-top: 1rem; font-size: 0.8rem;"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
+  <script src="js/logic.js"></script>
 </body>
 </html>
