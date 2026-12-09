@@ -285,11 +285,15 @@ function togglePause() {
     ctx.globalAlpha = 1;
   }
 
-  function render() {
+ let isDashboardVisible = true;
+
+function render() {
+  if (isDashboardVisible) {
     ctx.clearRect(0, 0, bg.width, bg.height);
     drawImageParticles();
-    requestAnimationFrame(render);
   }
+  requestAnimationFrame(render);
+}
 
   async function loadImages() {
     const IMAGE_SLIDES = ["assets/bg/starrynight.jpg", "assets/bg/cityscape.jpg"];

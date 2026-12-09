@@ -1364,10 +1364,10 @@ function goToSection(section) {
     showPage('notebook-page');
     return;
   }
-  if (section === 'logs') {
-    if (typeof renderLogsLanding === 'function') {
+    if (section === 'logs') {
+    if (typeof renderLogbook === 'function') {
+      renderLogbook();
       showPage('logs-page');
-      renderLogsLanding();
       return;
     }
   }

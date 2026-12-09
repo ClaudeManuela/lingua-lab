@@ -69,6 +69,7 @@ function setStatsStyle(style) {
   }
 }
 function enterLab() {
+   isDashboardVisible = false;
   // 1. Hide the dashboard
   document.getElementById('cover-page').classList.add('hidden');
   
@@ -88,6 +89,7 @@ function enterLab() {
 }
 
 function exitLab() {
+  isDashboardVisible = true; 
   showPage('cover-page');
   document.getElementById('cover-page').classList.add('dark-mode');
   document.getElementById('cover-page').classList.remove('light-mode');
