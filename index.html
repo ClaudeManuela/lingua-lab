@@ -25,68 +25,47 @@
 </head>
 <body>
 
+  <header class="top-bar" id="site-top-bar">
+    <div class="top-bar-title">CLAUDE'S LANGUAGE LAB</div>
+    <nav class="site-top-actions" aria-label="Site controls">
+      <button class="mode-toggle-btn" type="button" onclick="enterLab()">TABLE OF CONTENTS</button>
+      <div class="site-bg-controls" aria-label="Website background">
+        <button class="mode-toggle-btn" type="button" onclick="cycleDashBg(-1)" aria-label="Previous background">BG ‹</button>
+        <span>BG <span id="dash-bg-display">1</span></span>
+        <button class="mode-toggle-btn" type="button" onclick="cycleDashBg(1)" aria-label="Next background">BG ›</button>
+      </div>
+      <button class="mode-toggle-btn" type="button" onclick="openSettings()">SETTINGS</button>
+      <button class="mode-toggle-btn close-book-control hidden" type="button" onclick="exitLab()">CLOSE BOOK</button>
+    </nav>
+  </header>
+
   <!-- LAYER 1: THE FRONT DOOR (DASHBOARD) -->
     <div id="cover-page" class="page active dark-mode">
     
-    <!-- TOP BANNER (Always visible) -->
-    <div class="global-top-bar">
-      <div class="brand">claudeslanguage.lab</div>
-      <div class="nav-actions">
-        <button onclick="toggleDashboardTheme()">Theme</button>
-        <button onclick="openSettings()">Settings</button>
-        <button onclick="exitLab()">Exit</button>
+    <!-- Dashboard title and global appearance controls -->
+    <header class="dashboard-top-bar">
+      <div class="dashboard-title">hi, i'm claude</div>
+      <div class="dashboard-top-actions">
+        <div class="dashboard-lang-controls" aria-label="Dashboard language">
+          <button class="dash-btn" type="button" onclick="changeDashLang(-1)" aria-label="Previous language">‹</button>
+          <span id="dash-lang-display">en</span>
+          <button class="dash-btn" type="button" onclick="changeDashLang(1)" aria-label="Next language">›</button>
+        </div>
+              <button class="mode-toggle-btn" type="button" onclick="setDashboardMode('light')">DAY MODE</button>
+      <button class="mode-toggle-btn" type="button" onclick="setDashboardMode('dark')">NIGHT MODE</button>
+        <span class="dashboard-subtitle">MY DASHBOARD</span>
       </div>
-    </div>
+    </header>
 
     <!-- MAIN WINDOW (takes remaining height) -->
     <div class="holo-window" id="dashboard-bg">
       
-      <!-- HEADER (Desktop controls only) -->
-      <header class="holo-header desktop-controls">
-        <div class="holo-brand">claudeslanguage.lab</div>
-        
-        <div class="holo-controls">
-          <div class="ctrl-group">
-            <span>language</span>
-            <button onclick="changeDashLang(-1)">‹</button>
-            <span id="dash-lang-display">en</span>
-            <button onclick="changeDashLang(1)">›</button>
-          </div>
-          
-          <div class="ctrl-group">
-            <span>look</span>
-            <button onclick="cycleDashTheme(-1)">‹</button>
-            <span id="dash-theme-display">cyber</span>
-            <button onclick="cycleDashTheme(1)">›</button>
-          </div>
-
-          <div class="ctrl-group">
-            <span>bg</span>
-            <button onclick="cycleDashBg(-1)">‹</button>
-            <span id="dash-bg-display">1</span>
-            <button onclick="cycleDashBg(1)">›</button>
-          </div>
-        </div>
-      </header>
-
-      <!-- MOBILE HEADER (Just the title) -->
-      <header class="mobile-header mobile-controls">
-        <div class="holo-brand">claudeslanguage.lab</div>
-      </header>
-
       <!-- BODY -->
       <main class="holo-body">
         
         <!-- LEFT: HOLOGRAM & NOTEPAD -->
         <div class="holo-left">
           
-          <!-- MOBILE MENU BUTTONS (Left side) -->
-          <div class="mobile-menu-buttons mobile-controls">
-            <button class="ctrl-icon-btn" onclick="changeDashLang(1)" title="Language">🌐</button>
-            <button class="ctrl-icon-btn" onclick="cycleDashTheme(1)" title="Theme">🌗</button>
-            <button class="ctrl-icon-btn" onclick="cycleDashBg(1)" title="Background">🖼</button>
-          </div>
-
           <!-- HOLOGRAM (Cleaned up, no middle circles) -->
           <div class="hologram-container">
             <div class="ldr-hologram" role="status" aria-label="Loading">
@@ -121,14 +100,15 @@
           <!-- ASCII ANIMATION (Moves to top on mobile) -->
                    <div class="ascii-container" style="padding-bottom: 0;">
             <canvas id="animation" width="600" height="200"></canvas>
+            <button class="enter-btn" onclick="enterLab()">[ enter lab ]</button>
             <button id="restart-ascii-btn" class="ctrl-btn hidden" onclick="restartAsciiLoop()" style="margin-top: 0.5rem;">↺ restart loop</button>
           </div>
 
           <!-- TABS -->
           <div class="dash-tabs">
-            <button class="dash-tab active" onclick="setDashTab('stats')">stats</button>
-            <button class="dash-tab" onclick="setDashTab('terminal')">terminal</button>
-            <button class="dash-tab" onclick="setDashTab('levels')">levels</button>
+            <button class="dash-tab active" onclick="setDashTab('stats', this)">stats</button>
+            <button class="dash-tab" onclick="setDashTab('terminal', this)">terminal</button>
+            <button class="dash-tab" onclick="setDashTab('levels', this)">levels</button>
           </div>
 
           <!-- TAB CONTENT -->
@@ -158,7 +138,6 @@
 
           </div>
 
-          <button class="enter-btn" onclick="enterLab()">[ enter lab ]</button>
         </div>
 
       </main>
@@ -170,17 +149,6 @@
   <!-- ========================================== -->
   <div id="notebook-page" class="page hidden">
     
-    <!-- TOP BAR -->
-    <div class="top-bar" id="lab-top-bar">
-      <div class="top-bar-title">CLAUDE'S LANGUAGE LAB</div>
-      <div style="display: flex; gap: 0.5rem;">
-                <button class="mode-toggle-btn" onclick="goToSection('toc')">TABLE OF CONTENTS</button>
-        <button class="mode-toggle-btn" onclick="openSettings()">SETTINGS</button>
-        <button class="mode-toggle-btn" id="mode-toggle" onclick="toggleMode()">DAY</button>
-        <button class="mode-toggle-btn" onclick="exitLab()" style="background: var(--danger); color: white;">CLOSE BOOK</button>
-      </div>
-    </div>
-
     <!-- EDIT BANNER -->
     <div id="edit-banner" class="edit-banner hidden">
       <span>EDIT MODE ACTIVE</span>

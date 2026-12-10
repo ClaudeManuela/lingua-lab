@@ -1,32 +1,38 @@
 /* ═══ DASHBOARD STATE ═══ */
 let currentDashLang = 'en';
-let currentDashTheme = 'cyber';
+let currentDashTheme = localStorage.getItem('linguaLabMode') === 'dark' ? 'cyber' : 'light';
 let currentDashBg = 0;
 const dashLangs = ['en', 'pt', 'it', 'ko', 'ar', 'ja', 'es', 'fr'];
-const dashBgs = ['assets/bg/painting1.jpg', 'assets/bg/cyberpunk1.jpg'];
+const dashCoverBgs = {
+  cyber: 'assets/bg/cyberpunk1.jpg',
+  light: 'assets/bg/painting1.jpg'
+};
+const dashSiteBgs = [
+  '../assets/bg/lab.png',
+  '../assets/bg/cityscape.jpg',
+  '../assets/bg/solarpunk.jpg',
+  '../assets/bg/starrynight.jpg'
+];
 
 function updateDashboardUI() {
   // Update Top Bar Text
   const langDisplay = document.getElementById('dash-lang-display');
   if (langDisplay) langDisplay.textContent = currentDashLang;
   
-  const themeDisplay = document.getElementById('dash-theme-display');
-  if (themeDisplay) themeDisplay.textContent = currentDashTheme === 'cyber' ? 'dark' : 'light';
-  
   const bgDisplay = document.getElementById('dash-bg-display');
   if (bgDisplay) bgDisplay.textContent = currentDashBg + 1;
 
-  // Apply Theme Class & Background
+  // Keep the dashboard cover art separate from the website wallpaper.
   const cover = document.getElementById('cover-page');
-  if (currentDashTheme === 'cyber') {
-    cover.classList.remove('light-mode');
-    cover.classList.add('dark-mode');
-    cover.style.setProperty('--bg-img', `url('${dashBgs[1]}')`);
-  } else {
-    cover.classList.remove('dark-mode');
-    cover.classList.add('light-mode');
-    cover.style.setProperty('--bg-img', `url('${dashBgs[0]}')`);
+  if (!cover) return;
+  cover.classList.toggle('dark-mode', currentDashTheme === 'cyber');
+  cover.classList.toggle('light-mode', currentDashTheme !== 'cyber');
+
+  const dashboard = document.getElementById('dashboard-bg');
+  if (dashboard) {
+    dashboard.style.backgroundImage = `url('${dashCoverBgs[currentDashTheme]}')`;
   }
+  document.body.style.setProperty('--site-bg-image', `url('${dashSiteBgs[currentDashBg]}')`);
 }
 
 function changeDashLang(dir) {
@@ -38,19 +44,23 @@ function changeDashLang(dir) {
 }
 
 function cycleDashTheme(dir) {
-  currentDashTheme = currentDashTheme === 'cyber' ? 'light' : 'cyber';
+  setDashboardMode(currentDashTheme === 'cyber' ? 'light' : 'dark');
+}
+
+function setDashboardMode(mode) {
+  const isDark = mode === 'dark';
+  localStorage.setItem('linguaLabMode', isDark ? 'dark' : 'light');
+  document.body.classList.toggle('dark-mode', isDark);
+  currentDashTheme = isDark ? 'cyber' : 'light';
   updateDashboardUI();
 }
 
 function cycleDashBg(dir) {
-  // If you want multiple BGs per theme, handle it here. 
-  // For now, it just toggles the theme background.
-  currentDashBg = (currentDashBg + dir + 2) % 2; 
+  currentDashBg = (currentDashBg + dir + dashSiteBgs.length) % dashSiteBgs.length;
   updateDashboardUI();
 }
 
 /* ═══ TYPING ANIMATION ═══ */
-const hiText = "hi, i'm claude";
 const goalText = "i'm trying to learn 10 languages to see what it does to my brain.";
 
 function typeText(elementId, text, speed, callback) {
@@ -75,12 +85,15 @@ function triggerGoalTyping() {
 }
 
 /* ═══ TABS & CONTENT ═══ */
-function setDashTab(tabName) {
-  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.dash-tab').forEach(el => el.classList.remove('active'));
+function setDashTab(tabName, button) {
+  const tab = document.getElementById(`tab-${tabName}`);
+  if (!tab) return;
 
-  document.getElementById(`tab-${tabName}`).classList.add('active');
-  event.target.classList.add('active');
+  document.querySelectorAll('#cover-page .tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('#cover-page .dash-tab').forEach(el => el.classList.remove('active'));
+
+  tab.classList.add('active');
+  if (button) button.classList.add('active');
 
   if (tabName === 'levels') renderDashLevels();
   if (tabName === 'terminal') renderDashTerminal();
@@ -166,6 +179,7 @@ function renderDashTerminal() {
 function enterLab() {
   document.getElementById('cover-page').classList.add('hidden');
   document.getElementById('notebook-page').classList.remove('hidden');
+  document.querySelector('.close-book-control')?.classList.remove('hidden');
   
   setTimeout(() => {
     if (typeof updateTOCPage === 'function') updateTOCPage();
@@ -175,8 +189,14 @@ function enterLab() {
 }
 
 function exitLab() {
-  document.getElementById('notebook-page').classList.add('hidden');
-  document.getElementById('cover-page').classList.remove('hidden');
+  document.querySelector('.close-book-control')?.classList.add('hidden');
+  if (typeof showPage === 'function') {
+    showPage('cover-page');
+  } else {
+    document.getElementById('notebook-page').classList.add('hidden');
+    document.getElementById('cover-page').classList.remove('hidden');
+    document.getElementById('cover-page').classList.add('active');
+  }
   updateDashboardUI();
 }
 
@@ -206,5 +226,5 @@ function openTutorial() {
 /* ═══ BOOT ═══ */
 document.addEventListener('DOMContentLoaded', () => {
   updateDashboardUI();
-  typeText('typewriter-hi', hiText, 50);
+  typeText('typewriter-hi', 50);
 });

@@ -106,6 +106,8 @@ body.dark-mode {
 }
 
 body {
+  position: relative;
+  isolation: isolate;
   font-family: var(--font-pixel);
   background: var(--bg-main);
   color: var(--text-main);
@@ -120,18 +122,18 @@ body::before {
   content: '';
   position: fixed;
   inset: 0;
-  background-image: url('../assets/sprites/lab-bg.png');
+  background-image: var(--site-bg-image, url('../assets/bg/lab.png'));
   background-size: cover;
   background-position: center;
-  opacity: 0.15;
+  opacity: 0.65;
   z-index: -1;
   pointer-events: none;
   image-rendering: pixelated;
 }
 
 body.dark-mode::before {
-  opacity: 0.25;
-  filter: brightness(0.5) hue-rotate(200deg);
+  opacity: 0.5;
+  filter: brightness(0.65);
 }
 
 /* ═══ TOP BAR ═══ */
@@ -140,15 +142,33 @@ body.dark-mode::before {
   top: 0;
   left: 0;
   right: 0;
-  height: 48px;
+  min-height: 48px;
   background: var(--bg-panel);
   border-bottom: 3px solid var(--border-main);
   display: flex;
   justify-content: space-between;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
   align-items: center;
   padding: 0 1.5rem;
   z-index: 1000;
   box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+}
+
+.site-top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.site-bg-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-main);
+  font-size: 0.75rem;
 }
 
 .top-bar-title {
@@ -184,7 +204,22 @@ body.dark-mode::before {
 }
 
 body {
-  padding-top: 48px;
+  padding-top: 56px;
+}
+
+@media (max-width: 700px) {
+  .top-bar { padding: 0.35rem 0.6rem; }
+  .top-bar-title { font-size: 0.75rem; letter-spacing: 1px; }
+  .site-top-actions { width: 100%; justify-content: flex-start; gap: 0.25rem; }
+  .site-top-actions .mode-toggle-btn { padding: 0.25rem 0.4rem; font-size: 0.65rem; letter-spacing: 0; }
+  body { padding-top: 96px; }
+}
+
+@media (max-width: 420px) {
+  .top-bar { align-items: flex-start; }
+  .top-bar-title { flex: 1 0 100%; }
+  .site-top-actions { justify-content: flex-start; }
+  body { padding-top: 132px; }
 }
 
 /* ═══ EDIT BANNER ═══ */

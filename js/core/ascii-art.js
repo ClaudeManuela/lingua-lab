@@ -22,9 +22,9 @@ function restartAsciiLoop() {
 }
 
 const TEXT_CHARS = ["ح", "¿", "و", "ò", "本", "õ", "ㅁ", "ي", "ç", "ㅎ", "¡", "ã", "ㄹ", "あ"];
-const TEXT_CELL_SIZE = 3;
+const TEXT_CELL_SIZE = 2;
 const TEXT_FONT_SIZE = 8;
-const BASE_FONT_SIZE = 90;
+const BASE_FONT_SIZE = 80;
 const LINE_HEIGHT_RATIO = 1.30;
 const DURATION_MS = 5000;
 const LOOP_PAUSE_MS = 650;
@@ -97,7 +97,7 @@ function drawTextParticles() {
   context.font = `bold ${TEXT_FONT_SIZE}px Consolas, monospace`;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillStyle = "#FF69B4";
+  context.fillStyle = "#c06ad8";
   for (const particle of activeParticles) {
     if (particle.opacity <= 0.01) continue;
     context.globalAlpha = particle.opacity;
