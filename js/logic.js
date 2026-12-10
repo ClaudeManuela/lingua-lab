@@ -22,6 +22,78 @@ function updateDashboard() {
   const hoursEl = document.getElementById('dash-total-hours');
   if (hoursEl) hoursEl.textContent = Math.round(totalMins / 60);
 }
+const BIO_TRANSLATIONS = {
+  en: `
+    <strong>hi, I'm claude</strong><hr>
+    i'm trying to learn 10 languages to see what it does to my brain
+    <hr>
+    <small>click the buttons to change my animation</small>
+    <small>you can customize the website, animation and site language anyways welcome</small>
+  `,
+  pt: `
+    <strong>oi, eu sou a claude</strong><hr>
+    estou tentando aprender 10 idiomas para ver o que isso faz com meu cérebro
+    <hr>
+    <small>clique nos botões para mudar minha animação</small>
+    <small>você pode personalizar o site, a animação e o idioma do site, de qualquer forma, bem-vindo</small>
+  `,
+  it: `
+    <strong>ciao, sono claude</strong><hr>
+    sto cercando di imparare 10 lingue per vedere cosa fa al mio cervello
+    <hr>
+    <small>clicca i pulsanti per cambiare la mia animazione</small>
+    <small>puoi personalizzare il sito, l'animazione e la lingua del sito, comunque benvenuto</small>
+  `,
+  ko: `
+    <strong>안녕하세요, 클로드입니다</strong><hr>
+    제 뇌에 어떤 영향을 미치는지 보기 위해 10개 국어를 배우려고 합니다
+    <hr>
+    <small>버튼을 클릭하여 애니메이션을 변경하세요</small>
+    <small>웹사이트, 애니메이션 및 사이트 언어를 사용자 정의할 수 있습니다. 어쨌든 환영합니다</small>
+  `,
+  ar: `
+    <strong>مرحبا، أنا كلود</strong><hr>
+    أحاول تعلم 10 لغات لأرى ما تفعله بعقلي
+    <hr>
+    <small>انقر على الأزرار لتغيير الرسوم المتحركة الخاصة بي</small>
+    <small>يمكنك تخصيص الموقع والرسوم المتحركة ولغة الموقع، على أي حال مرحبا</small>
+  `,
+  ja: `
+    <strong>こんにちは、クロードです</strong><hr>
+    脳にどのような影響を与えるかを知るために、10言語を学ぼうとしています
+    <hr>
+    <small>ボタンをクリックしてアニメーションを変更します</small>
+    <small>ウェブサイト、アニメーション、サイトの言語をカスタマイズできます。とにかくようこそ</small>
+  `,
+  es: `
+    <strong>hola, soy claude</strong><hr>
+    estoy tratando de aprender 10 idiomas para ver qué le hace a mi cerebro
+    <hr>
+    <small>haz clic en los botones para cambiar mi animación</small>
+    <small>puedes personalizar el sitio web, la animación y el idioma del sitio, de todos modos bienvenido</small>
+  `,
+  fr: `
+    <strong>salut, c'est claude</strong><hr>
+    j'essaie d'apprendre 10 langues pour voir ce que cela fait à mon cerveau
+    <hr>
+    <small>cliquez sur les boutons pour changer mon animation</small>
+    <small>vous pouvez personnaliser le site, l'animation et la langue du site, quoi qu'il en soit bienvenue</small>
+  `
+};
+
+function updateBio(langCode) {
+  const bioEl = document.getElementById('avatar-bio-text');
+  if (bioEl && BIO_TRANSLATIONS[langCode]) {
+    bioEl.innerHTML = BIO_TRANSLATIONS[langCode];
+    
+    // Flip text direction for Arabic
+    if (langCode === 'ar') {
+      bioEl.setAttribute('dir', 'rtl');
+    } else {
+      bioEl.removeAttribute('dir');
+    }
+  }
+}
 
 /* ═══ DASHBOARD THEME ═══ */
 function toggleDashboardTheme() {
@@ -43,14 +115,12 @@ function prevBackground() {
   updateBgImage();
 }
 function updateBgImage() {
-  // We will add the logic to regenerate the ASCII art based on the new image here
-  // For now, we will just log it. (Requires integrating with ascii-art.js)
-  console.log("Switching to background:", BG_IMAGES[currentBgIndex]);
-  // If you have a function in ascii-art.js like renderNewBg(src), call it here:
-  if (typeof renderNewBackground === 'function') {
-    renderNewBackground(BG_IMAGES[currentBgIndex]);
-  }
+  const background = document.getElementById('cover-background');
+  if (!background) return;
+  background.style.backgroundImage = `url("${BG_IMAGES[currentBgIndex]}")`;
 }
+
+updateBgImage();
 
 /* ═══ STATS STYLE TOGGLE ═══ */
 function setStatsStyle(style) {
@@ -135,7 +205,10 @@ function renderDashTerminal() {
   const log = DATA.dailyLogs.find(l => l.date === today);
   
   if (!log) {
-    out.innerHTML = `No data logged for ${today}.`;
+    out.innerHTML = `
+      Date: ${today}<br>
+      Status: <span style="color: var(--danger);">No log found.</span> Awaiting input.
+    `;
     return;
   }
 
@@ -147,6 +220,6 @@ function renderDashTerminal() {
     Date: ${today}<br>
     Sessions: ${sessionCount} (${totalMins} mins)<br>
     Media: ${mediaCount} items<br>
-    Status: Awaiting input.
+    Status: <span style="color: var(--success);">Data logged.</span> Ready for review.
   `;
 }

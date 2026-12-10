@@ -1172,7 +1172,16 @@ span.icon img {
 }
 
 #cover-page.hidden { display: none; }
-#bg-canvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.7; }
+#cover-background {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.7;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
 
 /* Theme Colors */
 #cover-page.dark-mode { background: transparent; color: #fff; }
@@ -1409,26 +1418,59 @@ span.icon img {
   border: none;
   padding: 0;
 }
-
-.stats-digital .stat-label {
-  font-size: 1rem;
-  opacity: 0.9;
+/* ═══ BIO CONTAINER ═══ */
+.avatar-bio-container {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
 }
 
-.stats-digital .stat-label::after {
-  content: ">";
-  margin-left: 0.5rem;
-  color: #fff;
+.bio-lang-select {
+  background: rgba(0,0,0,0.5);
+  color: #ff69b4;
+  border: 2px solid #ff69b4;
+  padding: 0.4rem;
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  margin-bottom: 1rem;
+  font-size: 0.8rem;
 }
-#cover-page.light-mode .stats-digital .stat-label::after {
-  color: #4a3b52;
+#cover-page.light-mode .bio-lang-select {
+  background: #fff;
+  color: #b388c5;
+  border-color: #b388c5;
 }
 
-.stats-digital .stat-value {
-  font-size: 1.2rem;
-  font-weight: bold;
-  color: #fff;
+/* Make the bio text look like a physical note */
+#avatar-bio-text {
+  background: rgba(255,255,255,0.1);
+  border: 1px dashed rgba(255,255,255,0.3);
+  padding: 1rem;
+  border-radius: 8px;
+  text-align: center;
+  width: 100%;
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
-#cover-page.light-mode .stats-digital .stat-value {
-  color: #4a3b52;
+#cover-page.light-mode #avatar-bio-text {
+  background: rgba(0,0,0,0.05);
+  border-color: rgba(0,0,0,0.2);
+}
+
+#avatar-bio-text hr {
+  border: none;
+  border-top: 1px dashed #ff69b4;
+  margin: 0.5rem 0;
+  opacity: 0.5;
+}
+#cover-page.light-mode #avatar-bio-text hr {
+  border-top-color: #b388c5;
+}
+
+/* RTL Support for Arabic */
+[dir="rtl"] #avatar-bio-text {
+  direction: rtl;
 }

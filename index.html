@@ -30,8 +30,8 @@
   <!-- ========================================== -->
   <div id="cover-page" class="page active dark-mode">
     
-    <!-- ASCII BACKGROUND CANVAS -->
-    <canvas id="bg-canvas"></canvas>
+    <!-- IMAGE BACKGROUND -->
+    <div id="cover-background" aria-hidden="true"></div>
 
     <!-- Top Right Controls -->
     <div class="dashboard-top-controls">
@@ -45,7 +45,7 @@
     <!-- THE MAIN DASHBOARD CARD -->
     <div class="dashboard-card">
       
-      <!-- LEFT SIDE: Avatar -->
+       <!-- LEFT SIDE: Avatar -->
       <div class="dashboard-avatar-window">
         <div class="avatar-frame">
           <img id="spriteImage" src="assets/glasses/frame1.png" alt="Avatar">
@@ -55,14 +55,35 @@
           <button onclick="togglePause()" id="pauseBtn">⏸</button>
           <button onclick="cycleAnim(1)">›</button>
         </div>
-        <div class="avatar-label">Hi, I'm Claude</div>
+        
+        <div class="avatar-bio-container">
+          <!-- LANGUAGE SELECTOR -->
+          <select id="bio-lang-select" class="bio-lang-select" onchange="updateBio(this.value)">
+            <option value="en">🇬🇧 English</option>
+            <option value="pt">🇧🇷 Português</option>
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="ar">🇸🇦 العربية</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="fr">🇫🇷 Français</option>
+          </select>
+
+          <!-- TRANSLATED BIO -->
+          <div id="avatar-bio-text" class="avatar-label" style="margin-top: 1rem;">
+            <strong>hi, I'm claude</strong><hr>
+            i'm trying to learn 10 languages to see what it does to my brain
+            <hr>
+            <small>click the buttons to change my animation</small>
+            <small>you can customize the website, animation and site language anyways welcome</small>
+          </div>
+        </div>
       </div>
 
       <!-- RIGHT SIDE: The Tabs -->
       <div class="dashboard-info">
         
-        <!-- THE ASCII ANIMATION GOES AT THE TOP -->
-        <canvas id="animation" width="600" height="150" style="margin-bottom: 1rem; width: 100%; height: auto;"></canvas>
+        <canvas id="animation" width="600" height="250" style="margin-bottom: 1rem; width: 100%; height: auto;"></canvas>
 
         <!-- The Main Tabs -->
         <div class="dash-tabs">
@@ -122,6 +143,7 @@
     <div class="top-bar" id="lab-top-bar">
       <div class="top-bar-title">CLAUDE'S LANGUAGE LAB</div>
       <div style="display: flex; gap: 0.5rem;">
+                <button class="mode-toggle-btn" onclick="goToSection('toc')">TABLE OF CONTENTS</button>
         <button class="mode-toggle-btn" onclick="openSettings()">SETTINGS</button>
         <button class="mode-toggle-btn" id="mode-toggle" onclick="toggleMode()">DAY</button>
         <button class="mode-toggle-btn" onclick="exitLab()" style="background: var(--danger); color: white;">CLOSE BOOK</button>
@@ -138,10 +160,10 @@
     <div id="toc-page" class="page active">
       <div class="book-page">
         <h2>Table of Contents</h2>
-        <ul class="toc">
+               <ul class="toc">
           <li onclick="goToSection('logs')">1. LOGBOOK <small>Daily Entries, Media</small></li>
           <li onclick="goToSection('vocabulary')">2. VOCABULARY <small>Study, Garden, Palace</small></li>
-          <li onclick="goToSection('syntax')">3. SYNTAX & STUDIO <small>BTS, Translation</small></li>
+          <li onclick="goToSection('syntax')">3. SYNTAX <small>BTS, Translation</small></li>
           <li onclick="goToSection('notes')">4. NOTES <small>Learning Logs, Literature</small></li>
           <li onclick="goToSection('goals')">5. GOALS <small>Bucket List, Languages</small></li>
           <li onclick="goToSection('fluency')">6. FLUENCY & LABS <small>Levels, Graphs</small></li>

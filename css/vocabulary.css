@@ -523,12 +523,6 @@
   grid-column: 1 / -1;
 }
 
-/* On mobile, same behavior */
-@media (max-width: 900px) {
-  .vocab-layout.palace-active .vocab-sidebar {
-    display: none;
-  }
-}
 /* ═══ THEME CHIPS TOGGLE (Gallery) ═══ */
 .gallery-theme-chips-header {
   display: flex;

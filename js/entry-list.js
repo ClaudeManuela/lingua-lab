@@ -4,13 +4,24 @@
    ============================================ */
 
 let logbookCalendarDate = new Date();
-let logbookFilter = 'all'; // 'all' | 'korean' | 'media' | 'notes'
+let logbookFilter = 'all'; // 'all' | 'korean' | 'media' | 'physio'
 
 function renderLogbook() {
   const container = document.getElementById('logs-page');
   if (!container) return;
-
   const admin = isEditable();
+
+  // Build dynamic language filter options
+  const activeLangs = new Set();
+  (DATA.dailyLogs || []).forEach(log => {
+    (log.sessions || []).forEach(s => { if (s.language) activeLangs.add(s.language); });
+    (log.mediaConsumed || []).forEach(m => { if (m.language) activeLangs.add(m.language); });
+  });
+  
+  const langFilters = Array.from(activeLangs).map(lang => {
+    const meta = LANGUAGES[lang.toLowerCase()] || { flag: '🌍' };
+    return `<button class="${logbookFilter === lang ? 'active' : ''}" onclick="setLogbookFilter('${lang}')">${meta.flag} ${lang}</button>`;
+  }).join('');
 
   container.innerHTML = `
     <div class="book-spread">
@@ -26,19 +37,23 @@ function renderLogbook() {
           ${renderLogbookCalendar()}
         </div>
 
-        <div style="margin-top: 2rem;">
-          <button class="save-btn" style="width: 100%;" onclick="openLogForm()">+ Log Today</button>
-        </div>
+        ${admin ? `
+          <div style="margin-top: 2rem; display: flex; gap: 0.5rem;">
+            <button class="save-btn" style="flex: 1;" onclick="openLogForm()">+ Log Today</button>
+            <button class="add-btn" style="flex: 1;" onclick="startLiveSession()">+ Live Session</button>
+          </div>
+        ` : ''}
       </div>
 
       <!-- RIGHT PAGE: THE TIMELINE -->
       <div class="book-page">
         <div class="logbook-header">
           <h2>Daily Entries</h2>
-          <div class="logbook-filters">
+          <div class="logbook-filters" style="flex-wrap: wrap; gap: 0.3rem;">
             <button class="${logbookFilter === 'all' ? 'active' : ''}" onclick="setLogbookFilter('all')">All</button>
-            <button class="${logbookFilter === 'korean' ? 'active' : ''}" onclick="setLogbookFilter('korean')">Korean Only</button>
+            ${langFilters}
             <button class="${logbookFilter === 'media' ? 'active' : ''}" onclick="setLogbookFilter('media')">Media</button>
+            <button class="${logbookFilter === 'physio' ? 'active' : ''}" onclick="setLogbookFilter('physio')">Physio</button>
           </div>
         </div>
         
@@ -72,14 +87,27 @@ function renderLogbookCalendar() {
 
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    const hasLog = (DATA.dailyLogs || []).some(l => l.date === dateStr);
+    const log = (DATA.dailyLogs || []).find(l => l.date === dateStr);
     const isToday = dateStr === localDateStr();
 
+    // Determine Dots (Languages studied)
+    let dotsHtml = '';
+    if (log) {
+      const langsStudied = new Set();
+      (log.sessions || []).forEach(s => { if (s.language) langsStudied.add(s.language.toLowerCase()); });
+      (log.mediaConsumed || []).forEach(m => { if (m.language) langsStudied.add(m.language.toLowerCase()); });
+      
+      dotsHtml = `<div class="cal-dots">${Array.from(langsStudied).map(slug => {
+        const meta = LANGUAGES[slug] || { accent: '#888' };
+        return `<span class="cal-dot" style="background: ${meta.accent};"></span>`;
+      }).join('')}</div>`;
+    }
+
     cells += `
-      <div class="cal-day ${hasLog ? 'has-data' : ''} ${isToday ? 'today' : ''}"
+      <div class="cal-day ${log ? 'has-data' : ''} ${isToday ? 'today' : ''}"
            onclick="jumpToDate('${dateStr}')">
         ${day}
-        ${hasLog ? '<div class="cal-dot"></div>' : ''}
+        ${dotsHtml}
       </div>
     `;
   }
@@ -111,8 +139,7 @@ function jumpToDate(dateStr) {
     el.style.border = '3px solid var(--accent-violet)';
     setTimeout(() => el.style.border = '', 2000);
   } else {
-    // If no entry exists, open the form for that date
-    if (confirm(`No entry for ${dateStr}. Create one?`)) {
+    if (isEditable() && confirm(`No entry for ${dateStr}. Create one?`)) {
       openLogForm(dateStr);
     }
   }
@@ -121,12 +148,19 @@ function jumpToDate(dateStr) {
 // ═══ THE TIMELINE ═══
 function renderLogbookTimeline() {
   let logs = [...(DATA.dailyLogs || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+  const admin = isEditable();
 
   // Apply Filter
-  if (logbookFilter === 'korean') {
-    logs = logs.filter(l => (l.sessions || []).some(s => s.language === 'Korean'));
-  } else if (logbookFilter === 'media') {
+  if (logbookFilter === 'media') {
     logs = logs.filter(l => (l.mediaConsumed || []).length > 0);
+  } else if (logbookFilter === 'physio') {
+    logs = logs.filter(l => l.physiological && Object.values(l.physiological).some(v => v !== '' && v !== 0 && v !== null));
+  } else if (logbookFilter !== 'all') {
+    // Filter by specific language
+    logs = logs.filter(l => 
+      (l.sessions || []).some(s => s.language === logbookFilter) || 
+      (l.mediaConsumed || []).some(m => m.language === logbookFilter)
+    );
   }
 
   if (!logs.length) return `<div class="lang-empty">No entries match this filter.</div>`;
@@ -134,12 +168,14 @@ function renderLogbookTimeline() {
   return logs.map(log => {
     const sessions = log.sessions || [];
     const media = log.mediaConsumed || [];
+    const phys = log.physiological || {};
     
     // Build the Summary Bar text
     const parts = [];
     if (sessions.length) parts.push(`📖 ${sessions.length} Session${sessions.length > 1 ? 's' : ''}`);
     if (media.length) parts.push(`🎬 ${media.length} Media`);
     if (log.labNote) parts.push(`📝 Note`);
+    if (phys.headacheAfterKorean || phys.mood) parts.push(`🧠 Physio`);
 
     return `
       <div class="logbook-entry" id="entry-${log.date}">
@@ -159,6 +195,7 @@ function renderLogbookTimeline() {
         </div>
 
         <div class="logbook-details hidden">
+          
           <!-- Sessions -->
           ${sessions.length ? `
             <div class="logbook-section-title">Sessions</div>
@@ -182,10 +219,23 @@ function renderLogbookTimeline() {
               </div>
             `).join('')}
           ` : ''}
+
+          <!-- Physiological -->
+          ${(phys.mood || phys.stress || phys.headacheAfterKorean) ? `
+            <div class="logbook-section-title">Physiological</div>
+            <div class="logbook-physio-row">
+              ${phys.sleepHours ? `<span>💤 ${phys.sleepHours}h sleep</span>` : ''}
+              ${phys.mood ? `<span>🙂 Mood: ${phys.mood}/10</span>` : ''}
+              ${phys.stress ? `<span>⚡ Stress: ${phys.stress}/10</span>` : ''}
+              ${phys.headacheAfterKorean ? `<span>🤕 Headache: ${phys.headacheAfterKorean}/10</span>` : ''}
+            </div>
+          ` : ''}
           
-          <div style="margin-top: 1rem; text-align: right;">
-            <button class="add-btn small" onclick="openLogForm('${log.date}')">Edit Entry</button>
-          </div>
+          ${admin ? `
+            <div style="margin-top: 1rem; text-align: right;">
+              <button class="add-btn small" onclick="openLogForm('${log.date}')">Edit Entry</button>
+            </div>
+          ` : ''}
         </div>
 
       </div>
@@ -197,6 +247,7 @@ function setLogbookFilter(filter) {
   logbookFilter = filter;
   renderLogbook();
 }
+
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

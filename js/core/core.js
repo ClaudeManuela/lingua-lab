@@ -1315,6 +1315,10 @@ function showPage(pageId) {
 
   if (!coverPage || !notebookPage) return;
 
+  if (typeof setDashboardAnimationsActive === 'function') {
+    setDashboardAnimationsActive(pageId === 'cover-page');
+  }
+
   if (pageId === 'cover-page') {
     coverPage.classList.remove('hidden');
     coverPage.classList.add('active');
@@ -1389,6 +1393,11 @@ function goToSection(section) {
     if (typeof renderVocabulary === 'function') {
     renderVocabulary();
     showPage('vocabulary-page');
+    return;
+  }
+    if (section === 'syntax') {
+    if (typeof setVocabTab === 'function') setVocabTab('bts');
+    showPage('vocabulary-page'); 
     return;
   }
 }

@@ -8,14 +8,12 @@ const TRANSLATIONS = [
   { text: "¡Bienvenidos a mi\nlab de idiomas!", direction: "ltr" }
 ];
 
-const IMAGE_SLIDES = ["bg/starrynight.jpg", "bg/cityscape.jpg"];
-const TEXT_CHARS = ["¿", "غ", "ò", "本", "õ", "ㅁ", "ي", "ç", "ㅎ", "¡", "ã", "ㄹ", "あ"];
-const DENSITY_CHARS = " كلせمやゆよらりるれويءأإآؤㅂㅅㅇㅈèÌìÒòÙùÇçÃãÕõÂâÊêÔ";
+const TEXT_CHARS = ["ح", "¿", "و", "ò", "本", "õ", "ㅁ", "ي", "ç", "ㅎ", "¡", "ã", "ㄹ", "あ"];
 const TEXT_CELL_SIZE = 3;
-const TEXT_FONT_SIZE = 10;
-const BASE_FONT_SIZE = 80;
-const LINE_HEIGHT_RATIO = 1.35;
-const DURATION_MS = 4000;
+const TEXT_FONT_SIZE = 8;
+const BASE_FONT_SIZE = 90;
+const LINE_HEIGHT_RATIO = 1.30;
+const DURATION_MS = 5000;
 const LOOP_PAUSE_MS = 650;
 
 // Prevent crash if canvas is missing
@@ -27,7 +25,7 @@ const context = canvas ? canvas.getContext("2d") : null;
 const textOffscreen = document.createElement("canvas");
 const textOffCtx = textOffscreen.getContext("2d", { willReadFrequently: true });
 
-let looping = true;
+let looping = false;
 let generation = 0;
 let pauseTimer = null;
 let translationIndex = 0;
@@ -167,6 +165,7 @@ let currentFrame = 0;
 let animInterval = null;
 let isPaused = false;
 let frameDelay = 150;
+let dashboardAnimationsEnabled = true;
 
 function loadFrame() {
   const anim = animations[currentAnim];
@@ -184,7 +183,7 @@ function stopAnimation() {
 
 function startAnimation() {
   stopAnimation();
-  if (!isPaused) {
+  if (!isPaused && dashboardAnimationsEnabled && !document.hidden) {
     animInterval = setInterval(() => {
       currentFrame = (currentFrame + 1) % animations[currentAnim].frames;
       loadFrame();
@@ -208,119 +207,38 @@ function togglePause() {
   else startAnimation();
 }
 
-// One full-screen renderer: image ASCII background
-(function initFullPageBackground() {
-  const bg = document.getElementById("bg-canvas");
-  if (!bg) return; // Stop if canvas doesn't exist
-  
-  const ctx = bg.getContext("2d");
-  const sampleCanvas = document.createElement("canvas");
-  const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
-  const DENSITY_CHARS = " كلせمやゆよらりるれويءأإآؤㅂㅅㅇㅈèÌìÒòÙùÇçÃãÕõÂâÊêÔ";
-  const BG_CELL_SIZE = 13;
-  const BG_FONT_SIZE = 12;
+function setDashboardAnimationsActive(active) {
+  dashboardAnimationsEnabled = active;
+  const shouldRun = active && !document.hidden;
 
-  let imageSlides = [];
-  let imageParticles = [];
-
-  function resize() {
-    bg.width = window.innerWidth;
-    bg.height = window.innerHeight;
-    if (imageSlides.length) {
-      imageSlides.forEach(slide => { slide.targets = makeImageTargets(slide.img); });
-      setParticlesToImage(0);
+  if (!shouldRun) {
+    if (looping) {
+      looping = false;
+      generation++;
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
     }
+    stopAnimation();
+    return;
   }
 
-  function makeImageTargets(img) {
-    sampleCanvas.width = bg.width;
-    sampleCanvas.height = bg.height;
-    sampleCtx.clearRect(0, 0, bg.width, bg.height);
-    const scale = Math.max(bg.width / img.width, bg.height / img.height);
-    const width = img.width * scale;
-    const height = img.height * scale;
-    sampleCtx.drawImage(img, (bg.width - width) / 2, (bg.height - height) / 2, width, height);
-    const pixels = sampleCtx.getImageData(0, 0, bg.width, bg.height).data;
-    const targets = [];
-
-    for (let y = 0; y < bg.height; y += BG_CELL_SIZE) {
-      for (let x = 0; x < bg.width; x += BG_CELL_SIZE) {
-        const i = (y * bg.width + x) * 4;
-        if (pixels[i + 3] < 16) continue;
-        const r = pixels[i];
-        const g = pixels[i + 1];
-        const b = pixels[i + 2];
-        const brightness = 0.299 * r + 0.587 * g + 0.114 * b;
-        const charIndex = Math.round((brightness / 255) * (DENSITY_CHARS.length - 1));
-        targets.push({
-          character: DENSITY_CHARS[charIndex],
-          color: `rgb(${r}, ${g}, ${b})`,
-          x: x + BG_CELL_SIZE / 2,
-          y: y + BG_CELL_SIZE / 2
-        });
-      }
-    }
-    return targets;
+  if (!looping) {
+    looping = true;
+    generation++;
+    startCycle(generation);
   }
 
-  function setParticlesToImage(index) {
-    const targets = imageSlides[index]?.targets || [];
-    imageParticles = targets.map(target => ({
-      ...target,
-      x: target.x,
-      y: target.y,
-      opacity: 1
-    }));
-  }
-
-  function drawImageParticles() {
-    ctx.font = `bold ${BG_FONT_SIZE}px Consolas, monospace`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (const p of imageParticles) {
-      ctx.globalAlpha = p.opacity * 0.9;
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.character, p.x, p.y);
-    }
-    ctx.globalAlpha = 1;
-  }
-
- let isDashboardVisible = true;
-
-function render() {
-  if (isDashboardVisible) {
-    ctx.clearRect(0, 0, bg.width, bg.height);
-    drawImageParticles();
-  }
-  requestAnimationFrame(render);
+  if (!isPaused && !animInterval) startAnimation();
 }
 
-  async function loadImages() {
-    const IMAGE_SLIDES = ["assets/bg/starrynight.jpg", "assets/bg/cityscape.jpg"];
-    for (const src of IMAGE_SLIDES) {
-      try {
-        const img = new Image();
-        img.src = src;
-        await img.decode();
-        imageSlides.push({ src, img, targets: makeImageTargets(img) });
-      } catch (error) {
-        console.warn(`Could not load background image: ${src}`, error);
-      }
-    }
-    if (imageSlides.length) setParticlesToImage(0);
-  }
-
-  resize();
-  window.addEventListener("resize", resize);
-  loadImages();
-  render();
-})();
+document.addEventListener('visibilitychange', () => {
+  setDashboardAnimationsActive(dashboardAnimationsEnabled);
+});
 
 // --- BOOT STRAP ---
 document.addEventListener('DOMContentLoaded', () => {
-  startCycle(generation);
   loadFrame();
-  startAnimation();
+  setDashboardAnimationsActive(true);
   
   // Initialize the dashboard stats
   if (typeof updateDashboard === 'function') updateDashboard();
