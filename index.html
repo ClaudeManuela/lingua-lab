@@ -25,114 +25,145 @@
 </head>
 <body>
 
-  <!-- ========================================== -->
-  <!-- LAYER 1: THE FRONT DOOR (DASHBOARD)        -->
-  <!-- ========================================== -->
-  <div id="cover-page" class="page active dark-mode">
+  <!-- LAYER 1: THE FRONT DOOR (DASHBOARD) -->
+    <div id="cover-page" class="page active dark-mode">
     
-    <!-- IMAGE BACKGROUND -->
-    <div id="cover-background" aria-hidden="true"></div>
-
-    <!-- Top Right Controls -->
-    <div class="dashboard-top-controls">
-      <button class="dash-btn" onclick="toggleDashboardTheme()">🌗 Toggle Theme</button>
-      <div class="bg-controls">
-        <button class="dash-btn" onclick="prevBackground()">‹ BG</button>
-        <button class="dash-btn" onclick="nextBackground()">BG ›</button>
+    <!-- TOP BANNER (Always visible) -->
+    <div class="global-top-bar">
+      <div class="brand">claudeslanguage.lab</div>
+      <div class="nav-actions">
+        <button onclick="toggleDashboardTheme()">Theme</button>
+        <button onclick="openSettings()">Settings</button>
+        <button onclick="exitLab()">Exit</button>
       </div>
     </div>
 
-    <!-- THE MAIN DASHBOARD CARD -->
-    <div class="dashboard-card">
+    <!-- MAIN WINDOW (takes remaining height) -->
+    <div class="holo-window" id="dashboard-bg">
       
-       <!-- LEFT SIDE: Avatar -->
-      <div class="dashboard-avatar-window">
-        <div class="avatar-frame">
-          <img id="spriteImage" src="assets/glasses/frame1.png" alt="Avatar">
-        </div>
-        <div class="avatar-controls">
-          <button onclick="cycleAnim(-1)">‹</button>
-          <button onclick="togglePause()" id="pauseBtn">⏸</button>
-          <button onclick="cycleAnim(1)">›</button>
-        </div>
+      <!-- HEADER (Desktop controls only) -->
+      <header class="holo-header desktop-controls">
+        <div class="holo-brand">claudeslanguage.lab</div>
         
-        <div class="avatar-bio-container">
-          <!-- LANGUAGE SELECTOR -->
-          <select id="bio-lang-select" class="bio-lang-select" onchange="updateBio(this.value)">
-            <option value="en">🇬🇧 English</option>
-            <option value="pt">🇧🇷 Português</option>
-            <option value="it">🇮🇹 Italiano</option>
-            <option value="ko">🇰🇷 한국어</option>
-            <option value="ar">🇸🇦 العربية</option>
-            <option value="ja">🇯🇵 日本語</option>
-            <option value="es">🇪🇸 Español</option>
-            <option value="fr">🇫🇷 Français</option>
-          </select>
+        <div class="holo-controls">
+          <div class="ctrl-group">
+            <span>language</span>
+            <button onclick="changeDashLang(-1)">‹</button>
+            <span id="dash-lang-display">en</span>
+            <button onclick="changeDashLang(1)">›</button>
+          </div>
+          
+          <div class="ctrl-group">
+            <span>look</span>
+            <button onclick="cycleDashTheme(-1)">‹</button>
+            <span id="dash-theme-display">cyber</span>
+            <button onclick="cycleDashTheme(1)">›</button>
+          </div>
 
-          <!-- TRANSLATED BIO -->
-          <div id="avatar-bio-text" class="avatar-label" style="margin-top: 1rem;">
-            <strong>hi, I'm claude</strong><hr>
-            i'm trying to learn 10 languages to see what it does to my brain
-            <hr>
-            <small>click the buttons to change my animation</small>
-            <small>you can customize the website, animation and site language anyways welcome</small>
+          <div class="ctrl-group">
+            <span>bg</span>
+            <button onclick="cycleDashBg(-1)">‹</button>
+            <span id="dash-bg-display">1</span>
+            <button onclick="cycleDashBg(1)">›</button>
           </div>
         </div>
-      </div>
+      </header>
 
-      <!-- RIGHT SIDE: The Tabs -->
-      <div class="dashboard-info">
+      <!-- MOBILE HEADER (Just the title) -->
+      <header class="mobile-header mobile-controls">
+        <div class="holo-brand">claudeslanguage.lab</div>
+      </header>
+
+      <!-- BODY -->
+      <main class="holo-body">
         
-        <canvas id="animation" width="600" height="250" style="margin-bottom: 1rem; width: 100%; height: auto;"></canvas>
+        <!-- LEFT: HOLOGRAM & NOTEPAD -->
+        <div class="holo-left">
+          
+          <!-- MOBILE MENU BUTTONS (Left side) -->
+          <div class="mobile-menu-buttons mobile-controls">
+            <button class="ctrl-icon-btn" onclick="changeDashLang(1)" title="Language">🌐</button>
+            <button class="ctrl-icon-btn" onclick="cycleDashTheme(1)" title="Theme">🌗</button>
+            <button class="ctrl-icon-btn" onclick="cycleDashBg(1)" title="Background">🖼</button>
+          </div>
 
-        <!-- The Main Tabs -->
-        <div class="dash-tabs">
-          <button class="dash-tab active" onclick="setDashTab('stats')">STATS</button>
-          <button class="dash-tab" onclick="setDashTab('terminal')">TERMINAL</button>
-          <button class="dash-tab" onclick="setDashTab('levels')">LEVELS</button>
-        </div>
-
-        <!-- TAB 1: Aggregated Stats (Now terminal style by default) -->
-        <div id="tab-stats" class="tab-content active">
-          <div id="stats-container" class="stats-digital" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
-            <div class="stat-item">
-              <span class="stat-label">languages studied</span>
-              <strong id="dash-lang-count" class="stat-value">0</strong>
+          <!-- HOLOGRAM (Cleaned up, no middle circles) -->
+          <div class="hologram-container">
+            <div class="ldr-hologram" role="status" aria-label="Loading">
+              <span class="ldr-hologram-globe">
+                <img id="spriteImage" src="assets/glasses/frame1.png" alt="Avatar" class="holo-avatar">
+              </span>
             </div>
-            <div class="stat-item">
-              <span class="stat-label">words known</span>
-              <strong id="dash-total-words" class="stat-value">0</strong>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">hours studied</span>
-              <strong id="dash-total-hours" class="stat-value">0</strong>
+            <div class="avatar-controls">
+              <button onclick="cycleAnim(-1)">‹</button>
+              <button onclick="togglePause()" id="pauseBtn">⏸</button>
+              <button onclick="cycleAnim(1)">›</button>
             </div>
           </div>
-        </div>
 
-        <!-- TAB 2: Terminal History -->
-        <div id="tab-terminal" class="tab-content" style="display: none;">
-          <div class="terminal-window">
-            <div class="terminal-line">> fetch daily_summary</div>
-            <div class="terminal-output" id="terminal-daily-summary">
-              Loading today's data...
+          <!-- NOTEPAD -->
+          <div class="notepad">
+            <div class="notepad-header">about.me</div>
+            <div class="notepad-content">
+              <p id="typewriter-hi" class="notepad-text"></p>
+              <p id="typewriter-goal" class="notepad-text goal-text"></p>
+              <hr style="border-top: 1px dashed #d3c4b3; margin: 1rem 0;">
+              <button class="ctrl-btn" style="width: 100%; text-align: left; margin-bottom: 0.5rem;" onclick="triggerGoalTyping()">my goal</button>
+              <button class="ctrl-btn" style="width: 100%; text-align: left;" onclick="openTutorial()">how to use</button>
             </div>
-            <div class="terminal-line">> status</div>
-            <div class="terminal-output">All systems operational. Ready to learn.</div>
           </div>
+          
         </div>
 
-        <!-- TAB 3: Language Levels -->
-        <div id="tab-levels" class="tab-content" style="display: none;">
-          <div class="dash-lang-list" id="dash-lang-list">
-            <!-- Populated by JS -->
+        <!-- RIGHT: ASCII & TABS -->
+        <div class="holo-right">
+          
+          <!-- ASCII ANIMATION (Moves to top on mobile) -->
+                   <div class="ascii-container" style="padding-bottom: 0;">
+            <canvas id="animation" width="600" height="200"></canvas>
+            <button id="restart-ascii-btn" class="ctrl-btn hidden" onclick="restartAsciiLoop()" style="margin-top: 0.5rem;">↺ restart loop</button>
           </div>
+
+          <!-- TABS -->
+          <div class="dash-tabs">
+            <button class="dash-tab active" onclick="setDashTab('stats')">stats</button>
+            <button class="dash-tab" onclick="setDashTab('terminal')">terminal</button>
+            <button class="dash-tab" onclick="setDashTab('levels')">levels</button>
+          </div>
+
+          <!-- TAB CONTENT -->
+          <div class="tab-content-wrapper">
+            
+            <!-- STATS -->
+            <div id="tab-stats" class="tab-content active">
+              <div class="stats-digital">
+                <div class="stat-item"><span class="stat-label">languages</span><strong id="dash-lang-count">0</strong></div>
+                <div class="stat-item"><span class="stat-label">words</span><strong id="dash-total-words">0</strong></div>
+                <div class="stat-item"><span class="stat-label">hours</span><strong id="dash-total-hours">0</strong></div>
+              </div>
+            </div>
+
+            <!-- TERMINAL -->
+            <div id="tab-terminal" class="tab-content">
+              <div class="terminal-window">
+                <div class="terminal-line">> system_status</div>
+                <div id="terminal-daily-summary">Loading...</div>
+              </div>
+            </div>
+
+            <!-- LEVELS (Floating Circles) -->
+            <div id="tab-levels" class="tab-content">
+              <div class="dash-lang-list" id="dash-lang-list"></div>
+            </div>
+
+          </div>
+
+          <button class="enter-btn" onclick="enterLab()">[ enter lab ]</button>
         </div>
 
-        <button class="enter-btn" onclick="enterLab()" style="margin-top: 1rem;">[ ENTER LAB ]</button>
-      </div> <!-- END dashboard-info -->
-    </div> <!-- END dashboard-card -->
-  </div> <!-- END COVER PAGE -->
+      </main>
+    </div>
+  </div>
 
   <!-- ========================================== -->
   <!-- LAYER 2: THE NOTEBOOK (THE LAB)            -->
@@ -191,6 +222,7 @@
 
     <!-- PAGES -->
     <div id="logs-page" class="page"></div>
+    <div id="language-page" class="page"></div>
     <div id="vocabulary-page" class="page"></div>
     <div id="notes-page" class="page"></div>
     <div id="syntax-page" class="page"></div>

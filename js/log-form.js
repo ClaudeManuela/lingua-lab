@@ -9,7 +9,7 @@ let formMode = 'today'; // 'today' or 'backlog'
 // ─── OPEN THE FORM ───────────────────────────
 function openLogForm(dateStr = null) {
   if (!isEditable()) {
-    alert('Read-only mode. Add ?admin=true to the URL and enter password to edit.');
+    alert('Read-only mode. only claude edits.');
     return;
   }
 
@@ -45,6 +45,9 @@ function renderLogForm() {
   const container = document.getElementById('logs-page');
   container.innerHTML = `
     <div class="log-form-container">
+    <div class="floating-save-container">
+  <button type="button" class="save-btn" onclick="saveLog()">💾 Save Entry</button>
+</div>
       <div class="log-header">
         <h2>📓 DAILY LOG — Day ${dayNumber}</h2>
         <div class="mode-toggle">
@@ -76,6 +79,7 @@ function renderLogForm() {
         <div class="field-grid">
           <label>Sleep (hrs): <input type="number" step="0.5" id="phys-sleep" value="${existing?.physiological?.sleepHours || ''}"></label>
           <label>Sleep Quality (1-5): <input type="number" min="1" max="5" id="phys-sleepq" value="${existing?.physiological?.sleepQuality || ''}"></label>
+          <label>Feeling (one word): <input type="text" id="phys-feeling" value="${existing?.physiological?.feeling || ''}"></label>
           <label>Morning Energy (1-10): <input type="number" min="1" max="10" id="phys-me" value="${existing?.physiological?.morningEnergy || ''}"></label>
           <label>Evening Energy (1-10): <input type="number" min="1" max="10" id="phys-ee" value="${existing?.physiological?.eveningEnergy || ''}"></label>
           <label>Headache AM (1-10): <input type="number" min="1" max="10" id="phys-ham" value="${existing?.physiological?.headacheMorning || ''}"></label>
@@ -84,6 +88,8 @@ function renderLogForm() {
           <label>Stress (1-10): <input type="number" min="1" max="10" id="phys-stress" value="${existing?.physiological?.stress || ''}"></label>
           <label>Mood (1-10): <input type="number" min="1" max="10" id="phys-mood" value="${existing?.physiological?.mood || ''}"></label>
           <label>Motivation (1-5): <input type="number" min="1" max="5" id="phys-mot" value="${existing?.physiological?.motivation || ''}"></label>
+          <label>Menstrual Cycle Day: <input type="number" min="1" max="35" id="phys-cycle-day" value="${existing?.physiological?.cycleDay || ''}"></label>
+<label>Pain Level (1-10): <input type="number" min="0" max="10" id="phys-pain" value="${existing?.physiological?.painLevel || ''}"></label>
         </div>
         <div class="headache-location">
   <input type="hidden" id="phys-hloc" value="${existing?.physiological?.headacheLocation || ''}">
@@ -477,6 +483,7 @@ const mediaConsumed = Array.from(document.querySelectorAll('#media-container .me
     physiological: {
       sleepHours: parseFloat(document.getElementById('phys-sleep').value) || 0,
       sleepQuality: parseInt(document.getElementById('phys-sleepq').value) || 0,
+      feeling: document.getElementById('phys-feeling').value,
       morningEnergy: parseInt(document.getElementById('phys-me').value) || 0,
       eveningEnergy: parseInt(document.getElementById('phys-ee').value) || 0,
       headacheMorning: parseInt(document.getElementById('phys-ham').value) || 0,
@@ -485,7 +492,9 @@ const mediaConsumed = Array.from(document.querySelectorAll('#media-container .me
       headacheLocation: document.getElementById('phys-hloc').value,
       stress: parseInt(document.getElementById('phys-stress').value) || 0,
       mood: parseInt(document.getElementById('phys-mood').value) || 0,
-      motivation: parseInt(document.getElementById('phys-mot').value) || 0
+      motivation: parseInt(document.getElementById('phys-mot').value) || 0,
+      cycleDay: parseInt(document.getElementById('phys-cycle-day').value) || 0,
+      painLevel: parseInt(document.getElementById('phys-pain').value) || 0
     },    
       koreanOutput: {
       newWords: rawWordsList.trim() ? typedWordsCount : (existing?.koreanOutput?.newWords || 0),

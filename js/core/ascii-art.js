@@ -7,6 +7,19 @@ const TRANSLATIONS = [
   { text: "ことばの けんきゅ\nうしつへ ようこそ", direction: "ltr" },
   { text: "¡Bienvenidos a mi\nlab de idiomas!", direction: "ltr" }
 ];
+let loopCount = 0;
+const MAX_LOOPS = 7;
+
+
+
+function restartAsciiLoop() {
+  loopCount = 0;
+  looping = true;
+  generation += 1;
+  startCycle(generation);
+  const restartBtn = document.getElementById('restart-ascii-btn');
+  if (restartBtn) restartBtn.classList.add('hidden');
+}
 
 const TEXT_CHARS = ["ح", "¿", "و", "ò", "本", "õ", "ㅁ", "ي", "ç", "ㅎ", "¡", "ã", "ㄹ", "あ"];
 const TEXT_CELL_SIZE = 3;
@@ -139,16 +152,24 @@ function startCycle(runId) {
     }
     drawTextParticles();
 
+   // ... inside startCycle ...
+
     if (progress < 1) {
       requestAnimationFrame(animate);
-    } else if (looping) {
+    } else if (looping && loopCount < MAX_LOOPS) {
+      loopCount++;
       pauseTimer = setTimeout(() => {
         if (!looping || runId !== generation) return;
         translationIndex = (translationIndex + 1) % TRANSLATIONS.length;
         startCycle(runId);
       }, LOOP_PAUSE_MS);
+    } else {
+      // Stop looping, show restart button
+      looping = false;
+      const restartBtn = document.getElementById('restart-ascii-btn');
+      if (restartBtn) restartBtn.classList.remove('hidden');
     }
-  }
+}
   requestAnimationFrame(animate);
 }
 

@@ -1188,7 +1188,7 @@ function isEditable() {
 
 function openSettings() {
   if (!isEditable()) {
-    alert('Read-only mode. Add ?admin=true to the URL to edit settings.');
+    alert('Read-only mode. only claude edits.');
     return;
   }
 
@@ -1340,10 +1340,12 @@ function showPage(pageId) {
   const target = document.getElementById(
     pageId === 'notebook-page' ? 'toc-page' : pageId
   );
+  
 
   if (target && target.parentElement === notebookPage) {
     target.classList.add('active');
   }
+  
 }
 
 function openNotebook() {

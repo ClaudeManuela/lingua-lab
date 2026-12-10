@@ -1,179 +1,87 @@
+/* ═══ DASHBOARD STATE ═══ */
+let currentDashLang = 'en';
+let currentDashTheme = 'cyber';
+let currentDashBg = 0;
+const dashLangs = ['en', 'pt', 'it', 'ko', 'ar', 'ja', 'es', 'fr'];
+const dashBgs = ['assets/bg/painting1.jpg', 'assets/bg/cyberpunk1.jpg'];
 
-function updateDashboard() {
-  if (typeof DATA === 'undefined' || !DATA) return;
+function updateDashboardUI() {
+  // Update Top Bar Text
+  const langDisplay = document.getElementById('dash-lang-display');
+  if (langDisplay) langDisplay.textContent = currentDashLang;
   
-  // 1. Count Words (Safe check)
-  const totalWords = (DATA.vocabulary || []).length;
-  const wordsEl = document.getElementById('dash-total-words');
-  if (wordsEl) wordsEl.textContent = totalWords.toLocaleString();
+  const themeDisplay = document.getElementById('dash-theme-display');
+  if (themeDisplay) themeDisplay.textContent = currentDashTheme === 'cyber' ? 'dark' : 'light';
+  
+  const bgDisplay = document.getElementById('dash-bg-display');
+  if (bgDisplay) bgDisplay.textContent = currentDashBg + 1;
 
-  // 2. Count Languages (Count keys in languageLevels)
-  const langCount = DATA.languageLevels ? Object.keys(DATA.languageLevels).length : 0;
-  const langEl = document.getElementById('dash-lang-count');
-  if (langEl) langEl.textContent = langCount;
-
-  // 3. Count Hours (Safe check)
-  let totalMins = 0;
-  (DATA.dailyLogs || []).forEach(log => {
-    (log.sessions || []).forEach(s => {
-      totalMins += (s.durationMinutes || 0);
-    });
-  });
-  const hoursEl = document.getElementById('dash-total-hours');
-  if (hoursEl) hoursEl.textContent = Math.round(totalMins / 60);
+  // Apply Theme Class & Background
+  const cover = document.getElementById('cover-page');
+  if (currentDashTheme === 'cyber') {
+    cover.classList.remove('light-mode');
+    cover.classList.add('dark-mode');
+    cover.style.setProperty('--bg-img', `url('${dashBgs[1]}')`);
+  } else {
+    cover.classList.remove('dark-mode');
+    cover.classList.add('light-mode');
+    cover.style.setProperty('--bg-img', `url('${dashBgs[0]}')`);
+  }
 }
-const BIO_TRANSLATIONS = {
-  en: `
-    <strong>hi, I'm claude</strong><hr>
-    i'm trying to learn 10 languages to see what it does to my brain
-    <hr>
-    <small>click the buttons to change my animation</small>
-    <small>you can customize the website, animation and site language anyways welcome</small>
-  `,
-  pt: `
-    <strong>oi, eu sou a claude</strong><hr>
-    estou tentando aprender 10 idiomas para ver o que isso faz com meu cérebro
-    <hr>
-    <small>clique nos botões para mudar minha animação</small>
-    <small>você pode personalizar o site, a animação e o idioma do site, de qualquer forma, bem-vindo</small>
-  `,
-  it: `
-    <strong>ciao, sono claude</strong><hr>
-    sto cercando di imparare 10 lingue per vedere cosa fa al mio cervello
-    <hr>
-    <small>clicca i pulsanti per cambiare la mia animazione</small>
-    <small>puoi personalizzare il sito, l'animazione e la lingua del sito, comunque benvenuto</small>
-  `,
-  ko: `
-    <strong>안녕하세요, 클로드입니다</strong><hr>
-    제 뇌에 어떤 영향을 미치는지 보기 위해 10개 국어를 배우려고 합니다
-    <hr>
-    <small>버튼을 클릭하여 애니메이션을 변경하세요</small>
-    <small>웹사이트, 애니메이션 및 사이트 언어를 사용자 정의할 수 있습니다. 어쨌든 환영합니다</small>
-  `,
-  ar: `
-    <strong>مرحبا، أنا كلود</strong><hr>
-    أحاول تعلم 10 لغات لأرى ما تفعله بعقلي
-    <hr>
-    <small>انقر على الأزرار لتغيير الرسوم المتحركة الخاصة بي</small>
-    <small>يمكنك تخصيص الموقع والرسوم المتحركة ولغة الموقع، على أي حال مرحبا</small>
-  `,
-  ja: `
-    <strong>こんにちは、クロードです</strong><hr>
-    脳にどのような影響を与えるかを知るために、10言語を学ぼうとしています
-    <hr>
-    <small>ボタンをクリックしてアニメーションを変更します</small>
-    <small>ウェブサイト、アニメーション、サイトの言語をカスタマイズできます。とにかくようこそ</small>
-  `,
-  es: `
-    <strong>hola, soy claude</strong><hr>
-    estoy tratando de aprender 10 idiomas para ver qué le hace a mi cerebro
-    <hr>
-    <small>haz clic en los botones para cambiar mi animación</small>
-    <small>puedes personalizar el sitio web, la animación y el idioma del sitio, de todos modos bienvenido</small>
-  `,
-  fr: `
-    <strong>salut, c'est claude</strong><hr>
-    j'essaie d'apprendre 10 langues pour voir ce que cela fait à mon cerveau
-    <hr>
-    <small>cliquez sur les boutons pour changer mon animation</small>
-    <small>vous pouvez personnaliser le site, l'animation et la langue du site, quoi qu'il en soit bienvenue</small>
-  `
-};
 
-function updateBio(langCode) {
-  const bioEl = document.getElementById('avatar-bio-text');
-  if (bioEl && BIO_TRANSLATIONS[langCode]) {
-    bioEl.innerHTML = BIO_TRANSLATIONS[langCode];
-    
-    // Flip text direction for Arabic
-    if (langCode === 'ar') {
-      bioEl.setAttribute('dir', 'rtl');
-    } else {
-      bioEl.removeAttribute('dir');
+function changeDashLang(dir) {
+  let idx = dashLangs.indexOf(currentDashLang);
+  idx = (idx + dir + dashLangs.length) % dashLangs.length;
+  currentDashLang = dashLangs[idx];
+  updateDashboardUI();
+  // Optional: Trigger the typing animation in the new language here
+}
+
+function cycleDashTheme(dir) {
+  currentDashTheme = currentDashTheme === 'cyber' ? 'light' : 'cyber';
+  updateDashboardUI();
+}
+
+function cycleDashBg(dir) {
+  // If you want multiple BGs per theme, handle it here. 
+  // For now, it just toggles the theme background.
+  currentDashBg = (currentDashBg + dir + 2) % 2; 
+  updateDashboardUI();
+}
+
+/* ═══ TYPING ANIMATION ═══ */
+const hiText = "hi, i'm claude";
+const goalText = "i'm trying to learn 10 languages to see what it does to my brain.";
+
+function typeText(elementId, text, speed, callback) {
+  const el = document.getElementById(elementId);
+  if (!el) return;
+  el.textContent = '';
+  let i = 0;
+  function type() {
+    if (i < text.length) {
+      el.textContent += text.charAt(i);
+      i++;
+      setTimeout(type, speed);
+    } else if (callback) {
+      callback();
     }
   }
+  type();
 }
 
-/* ═══ DASHBOARD THEME ═══ */
-function toggleDashboardTheme() {
-  const cover = document.getElementById('cover-page');
-  cover.classList.toggle('dark-mode');
-  cover.classList.toggle('light-mode');
+function triggerGoalTyping() {
+  typeText('typewriter-goal', goalText, 50);
 }
 
-/* ═══ BACKGROUND CYCLING ═══ */
-let currentBgIndex = 0;
-const BG_IMAGES = ["assets/bg/starrynight.jpg", "assets/bg/cityscape.jpg"]; 
-
-function nextBackground() {
-  currentBgIndex = (currentBgIndex + 1) % BG_IMAGES.length;
-  updateBgImage();
-}
-function prevBackground() {
-  currentBgIndex = (currentBgIndex - 1 + BG_IMAGES.length) % BG_IMAGES.length;
-  updateBgImage();
-}
-function updateBgImage() {
-  const background = document.getElementById('cover-background');
-  if (!background) return;
-  background.style.backgroundImage = `url("${BG_IMAGES[currentBgIndex]}")`;
-}
-
-updateBgImage();
-
-/* ═══ STATS STYLE TOGGLE ═══ */
-function setStatsStyle(style) {
-  const container = document.getElementById('stats-container');
-  const btnOld = document.getElementById('btn-old-school');
-  const btnDig = document.getElementById('btn-digital');
-
-  if (style === 'oldschool') {
-    container.className = 'stats-oldschool';
-    btnOld.classList.add('active');
-    btnDig.classList.remove('active');
-  } else {
-    container.className = 'stats-digital';
-    btnDig.classList.add('active');
-    btnOld.classList.remove('active');
-  }
-}
-function enterLab() {
-   isDashboardVisible = false;
-  // 1. Hide the dashboard
-  document.getElementById('cover-page').classList.add('hidden');
-  
-  // 2. Show the notebook
-  document.getElementById('notebook-page').classList.remove('hidden');
-  
-  // 3. Route to the TOC page
-  if (typeof showPage === 'function') {
-    showPage('toc-page');
-  }
-  
-  // 4. Refresh the data on the TOC
-  setTimeout(() => {
-    if (typeof updateTOCPage === 'function') updateTOCPage();
-    if (typeof renderTOCLanguages === 'function') renderTOCLanguages();
-  }, 50);
-}
-
-function exitLab() {
-  isDashboardVisible = true; 
-  showPage('cover-page');
-  document.getElementById('cover-page').classList.add('dark-mode');
-  document.getElementById('cover-page').classList.remove('light-mode');
-}
+/* ═══ TABS & CONTENT ═══ */
 function setDashTab(tabName) {
-  // Hide all tabs
-  document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.dash-tab').forEach(el => el.classList.remove('active'));
 
-  // Show selected tab
-  document.getElementById(`tab-${tabName}`).style.display = 'block';
+  document.getElementById(`tab-${tabName}`).classList.add('active');
   event.target.classList.add('active');
 
-  // If opening levels, render them
   if (tabName === 'levels') renderDashLevels();
   if (tabName === 'terminal') renderDashTerminal();
 }
@@ -182,16 +90,20 @@ function renderDashLevels() {
   const container = document.getElementById('dash-lang-list');
   if (!container) return;
   
+  const sizeMap = { 'A0': 50, 'A1': 60, 'A2': 70, 'B1': 90, 'B2': 110, 'C1': 130, 'C2': 150 };
+
   container.innerHTML = Object.keys(LANGUAGES).map(slug => {
     const meta = LANGUAGES[slug];
     const data = DATA.languageLevels[slug] || {};
-    const daysSince = getDaysSinceLastStudied(DATA, slug);
-    const lastText = daysSince === null ? 'never' : daysSince === 0 ? 'today' : `${daysSince}d ago`;
+    const level = data.official || 'A0';
+    const baseLevel = level.substring(0, 2);
+    const size = sizeMap[baseLevel] || 50;
 
     return `
-      <div class="dash-lang-row" onclick="openLanguagePage('${slug}')">
-        <span>${meta.flag} ${meta.name}</span>
-        <strong>${data.official || 'A0'} <span style="font-size:0.7rem; opacity:0.7;">(${lastText})</span></strong>
+      <div class="brain-circle" onclick="openLanguagePage('${slug}')" 
+           style="width: ${size}px; height: ${size}px; background: ${meta.accent};">
+        <span class="flag">${meta.flag}</span>
+        <span class="level">${level}</span>
       </div>
     `;
   }).join('');
@@ -205,21 +117,94 @@ function renderDashTerminal() {
   const log = DATA.dailyLogs.find(l => l.date === today);
   
   if (!log) {
-    out.innerHTML = `
-      Date: ${today}<br>
-      Status: <span style="color: var(--danger);">No log found.</span> Awaiting input.
-    `;
+    out.innerHTML = `> status: No log found for ${today}.`;
     return;
   }
 
-  let mediaCount = (log.mediaConsumed || []).length;
-  let sessionCount = (log.sessions || []).length;
-  let totalMins = (log.sessions || []).reduce((a, s) => a + (s.durationMinutes||0), 0);
+  const phys = log.physiological || {};
+  const mood = phys.mood || '—';
+  const feeling = phys.feeling || '—'; // Assuming you add a 'feeling' input to the log form
+  const energy = phys.eveningEnergy || phys.morningEnergy || '—';
+
+  let statusMsg = "Awaiting input.";
+  if (mood >= 8) statusMsg = "doing fantastic. do your best.";
+  else if (mood >= 5) statusMsg = "doing ok. do what you can.";
+  else if (mood > 0) statusMsg = "doing pretty bad. just rest.";
+
+  // Study methods summary
+  const methods = {};
+  (log.sessions || []).forEach(s => {
+    if (s.activity) methods[s.activity] = (methods[s.activity] || 0) + s.durationMinutes;
+  });
+  const methodStr = Object.keys(methods).map(k => `${k} (${methods[k]}m)`).join(', ') || 'None';
+
+  // Media summary (Toggleable)
+  const mediaCount = (log.mediaConsumed || []).length;
+  let mediaHtml = `<span>${mediaCount} items</span>`;
+  if (mediaCount > 0) {
+    mediaHtml = `
+      <span onclick="this.nextElementSibling.classList.toggle('hidden')" style="cursor:pointer; text-decoration: underline;">
+        ${mediaCount} items
+      </span>
+      <div class="hidden" style="margin-top: 0.5rem; font-size: 0.8rem; border-left: 2px solid #555; padding-left: 0.5rem;">
+        ${(log.mediaConsumed || []).map(m => `- ${m.title} (${m.durationMinutes}m)`).join('<br>')}
+      </div>
+    `;
+  }
 
   out.innerHTML = `
-    Date: ${today}<br>
-    Sessions: ${sessionCount} (${totalMins} mins)<br>
-    Media: ${mediaCount} items<br>
-    Status: <span style="color: var(--success);">Data logged.</span> Ready for review.
+    > status: <span style="color: var(--accent-ink);">${statusMsg}</span><br>
+    > mood: ${mood}/10<br>
+    > feeling: ${feeling}<br>
+    > energy: ${energy}/10<br>
+    > methods: ${methodStr}<br>
+    > media: ${mediaHtml}
   `;
 }
+
+/* ═══ ROUTING ═══ */
+function enterLab() {
+  document.getElementById('cover-page').classList.add('hidden');
+  document.getElementById('notebook-page').classList.remove('hidden');
+  
+  setTimeout(() => {
+    if (typeof updateTOCPage === 'function') updateTOCPage();
+    if (typeof renderTOCLanguages === 'function') renderTOCLanguages();
+    if (typeof showPage === 'function') showPage('toc-page');
+  }, 50);
+}
+
+function exitLab() {
+  document.getElementById('notebook-page').classList.add('hidden');
+  document.getElementById('cover-page').classList.remove('hidden');
+  updateDashboardUI();
+}
+
+function updateDashboard() {
+  if (typeof DATA === 'undefined' || !DATA) return;
+  const totalWords = (DATA.vocabulary || []).length;
+  const wordsEl = document.getElementById('dash-total-words');
+  if (wordsEl) wordsEl.textContent = totalWords.toLocaleString();
+
+  const langCount = DATA.languageLevels ? Object.keys(DATA.languageLevels).length : 0;
+  const langEl = document.getElementById('dash-lang-count');
+  if (langEl) langEl.textContent = langCount;
+
+  let totalMins = 0;
+  (DATA.dailyLogs || []).forEach(log => {
+    (log.sessions || []).forEach(s => {
+      totalMins += (s.durationMinutes || 0);
+    });
+  });
+  const hoursEl = document.getElementById('dash-total-hours');
+  if (hoursEl) hoursEl.textContent = Math.round(totalMins / 60);
+}
+function openTutorial() {
+  alert("Tutorial content coming soon!");
+}
+
+/* ═══ BOOT ═══ */
+document.addEventListener('DOMContentLoaded', () => {
+  updateDashboardUI();
+  typeText('typewriter-hi', hiText, 50);
+});

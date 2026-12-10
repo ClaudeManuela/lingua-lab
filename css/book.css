@@ -1387,19 +1387,7 @@ span.icon img {
 .terminal-output { margin-bottom: 1rem; color: #fff; padding-left: 1rem;}
 #cover-page.light-mode .terminal-output { color: #000; }
 
-/* ═══ DASHBOARD LANG LIST ═══ */
-.dash-lang-list { display: flex; flex-direction: column; gap: 0.5rem; }
-.dash-lang-row {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.5rem;
-  border: 1px solid #ff69b4;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.dash-lang-row:hover { background: rgba(255,105,180,0.2); }
-#cover-page.light-mode .dash-lang-row { border-color: #d1a3c7; }
-#cover-page.light-mode .dash-lang-row:hover { background: rgba(209,163,199,0.2); }
+
 
 /* ═══ TERMINAL STYLE STATS (For Tab 1) ═══ */
 .stats-digital {
@@ -1473,4 +1461,242 @@ span.icon img {
 /* RTL Support for Arabic */
 [dir="rtl"] #avatar-bio-text {
   direction: rtl;
+}
+/* ═══ HOLO-WINDOW DASHBOARD ═══ */
+#cover-page {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: 'Roboto', sans-serif;
+}
+
+/* Window Frame */
+.holo-window {
+  position: relative;
+  width: 95vw;
+  max-width: 1100px;
+  height: 90vh;
+  border: 2px solid;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  transition: border-color 0.3s, color 0.3s;
+}
+
+/* LIGHT MODE: Painting BG, Brown Text */
+#cover-page.light-mode .holo-window {
+  background-image: url('../assets/bg/painting1.jpg');
+  color: #4a2e1b;
+  border-color: #4a2e1b;
+}
+/* Add a soft overlay so text is readable */
+#cover-page.light-mode .holo-window::before {
+  content: ""; position: absolute; inset: 0; background: rgba(255,255,255,0.6); z-index: 0;
+}
+
+/* DARK MODE: Cyberpunk BG, White Text */
+#cover-page.dark-mode .holo-window {
+  background-image: url('../assets/bg/cyberpunk1.jpg');
+  color: #f0f0f0;
+  border-color: #ff69b4;
+}
+#cover-page.dark-mode .holo-window::before {
+  content: ""; position: absolute; inset: 0; background: rgba(0,0,0,0.4); z-index: 0;
+}
+
+/* Ensure content sits above the background overlay */
+.holo-header, .holo-body { position: relative; z-index: 1; }
+
+/* Headers */
+.holo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid rgba(128,128,128,0.3);
+}
+.holo-brand { font-weight: bold; font-size: 1.1rem; letter-spacing: 1px; }
+.holo-controls { display: flex; gap: 1rem; align-items: center; }
+.ctrl-group { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; }
+.ctrl-group button { background: transparent; border: 1px solid currentColor; border-radius: 4px; cursor: pointer; padding: 0 0.4rem; color: inherit; }
+.ctrl-btn { background: transparent; border: 1px solid currentColor; padding: 0.3rem 0.8rem; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 0.8rem; transition: all 0.2s; color: inherit; }
+.ctrl-btn:hover { background: currentColor; color: #fff; }
+#cover-page.light-mode .ctrl-btn:hover { color: #fff; }
+
+/* Body Layout */
+.holo-body { display: grid; grid-template-columns: 1fr 1.5fr; flex: 1; overflow: hidden; }
+
+/* Left Column */
+.holo-left { display: flex; flex-direction: column; padding: 2rem; border-right: 1px solid rgba(128,128,128,0.2); align-items: center; gap: 2rem; overflow-y: auto; }
+
+/* HOLOGRAM FIX: Remove middle circles, fix centering */
+.ldr-hologram {
+  --s: 150px;
+  --c: #ff69b4;
+  position: relative;
+  width: calc(var(--s) * 1.2);
+  height: calc(var(--s) * 1.3);
+  margin: 0 auto;
+}
+/* The Projector Base */
+.ldr-hologram::after {
+  content: ""; position: absolute; bottom: 0; left: 50%; width: calc(var(--s) * 0.5); height: calc(var(--s) * 0.16);
+  margin-left: calc(var(--s) * -0.25); border-radius: 50%; background: var(--c);
+  box-shadow: 0 0 calc(var(--s) / 5) color-mix(in srgb, var(--c) 60%, transparent); z-index: 2;
+}
+/* The Beam */
+.ldr-hologram::before {
+  content: ""; position: absolute; top: 10%; left: 0; right: 0; bottom: calc(var(--s) * 0.08);
+  clip-path: polygon(0 0, 100% 0, 68% 100%, 32% 100%);
+  background: linear-gradient(to top, color-mix(in srgb, var(--c) 45%, transparent), transparent 90%);
+  animation: ldr-hologram-flicker 3s steps(1, end) infinite; z-index: 1;
+}
+/* The Globe wrapper (Now empty of circles, just holds avatar) */
+.ldr-hologram-globe {
+  position: absolute; top: 0; left: 50%; box-sizing: border-box;
+  width: calc(var(--s) * 0.8); height: calc(var(--s) * 0.8); margin-left: calc(var(--s) * -0.4);
+  z-index: 3;
+}
+/* Removed ::before and ::after from globe to kill the lines/circles */
+.holo-avatar { width: 100%; height: 100%; object-fit: contain; position: absolute; bottom: 0; left: 0; image-rendering: pixelated; }
+
+/* Notepad */
+.notepad { width: 100%; max-width: 300px; background: #fdfbf7; border: 1px solid #d3c4b3; border-top: 4px solid #d3c4b3; box-shadow: 2px 2px 8px rgba(0,0,0,0.1); color: #4a2e1b; z-index: 5; }
+.notepad-header { font-size: 0.7rem; text-transform: uppercase; padding: 0.4rem 0.8rem; border-bottom: 1px dashed #d3c4b3; opacity: 0.7; }
+.notepad-content { padding: 1rem; font-family: 'Courier New', monospace; font-size: 0.9rem; min-height: 100px; line-height: 1.5; }
+.notepad-text { margin-bottom: 0.5rem; }
+
+/* Right Column */
+.holo-right { padding: 2rem; display: flex; flex-direction: column; gap: 1rem; overflow-y: auto; }
+.ascii-container { background: rgba(0,0,0,0.2); border: 1px dashed rgba(128,128,128,0.4); border-radius: 8px; display: flex; flex-direction: column; align-items: center; padding: 1rem; }
+#animation { width: 100%; height: auto; }
+#restart-ascii-btn.hidden { display: none; }
+
+/* Tabs */
+.dash-tabs { display: flex; gap: 1rem; border-bottom: 1px solid rgba(128,128,128,0.3); padding-bottom: 0.5rem; }
+.dash-tab { background: transparent; border: none; color: inherit; opacity: 0.5; font-size: 1rem; cursor: pointer; padding-bottom: 0.5rem; }
+.dash-tab.active { opacity: 1; border-bottom: 2px solid currentColor; font-weight: bold; }
+.tab-content { display: none; height: 100%; }
+.tab-content.active { display: block; }
+
+/* Terminal */
+.terminal-window { background: #000; padding: 1rem; font-family: 'Courier New', monospace; color: #00ff00; border-radius: 4px; }
+#cover-page.light-mode .terminal-window { background: #1a1a1a; color: #00ff00; }
+.terminal-line { margin-bottom: 0.5rem; opacity: 0.7; }
+
+/* Enter Button */
+.enter-btn { background: transparent; border: 2px solid currentColor; padding: 1rem; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 1.1rem; cursor: pointer; transition: all 0.2s; margin-top: auto; }
+.enter-btn:hover { background: currentColor; color: #000; box-shadow: 0 0 15px currentColor; }
+
+/* Hide Mobile Controls on Desktop */
+.mobile-controls { display: none; }
+
+.dash-lang-list { 
+  display: flex; 
+  flex-wrap: wrap; 
+  gap: 1.5rem; 
+  justify-content: center; 
+  align-items: center; 
+  min-height: 100%; /* Fill the tab space */
+  padding: 2rem;
+}
+
+.brain-circle { 
+  border-radius: 50%; 
+  display: flex; 
+  flex-direction: column; 
+  align-items: center; 
+  justify-content: center; 
+  cursor: pointer; 
+  transition: transform 0.2s; 
+  box-shadow: inset -4px -4px 10px rgba(0,0,0,0.3); 
+  color: #fff; 
+  text-shadow: 1px 1px 2px #000; 
+  /* Add a slight animation so they float */
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+/* ═══ MOBILE LAYOUT FIX ═══ */
+@media (max-width: 768px) {
+  .desktop-controls { display: none; }
+  .mobile-controls { display: flex; }
+  
+  .holo-window { height: 100vh; width: 100vw; border-radius: 0; border: none; }
+  
+  .mobile-header { display: flex; justify-content: center; align-items: center; padding: 1rem; border-bottom: 1px solid rgba(128,128,128,0.3); }
+  
+  .holo-body { display: flex; flex-direction: column; overflow-y: auto; }
+  
+  /* Move ASCII to the top on mobile */
+  .holo-right { display: contents; }
+  .ascii-container { order: 1; margin: 1rem; padding: 1rem; }
+  
+  .holo-left { 
+    display: grid; 
+    grid-template-columns: 80px 1fr; /* Buttons on left, content on right */
+    gap: 1rem; 
+    padding: 1rem; 
+    border-right: none; 
+    border-bottom: 1px solid rgba(128,128,128,0.2); 
+    align-items: start;
+    order: 2; /* Place below ASCII */
+  }
+  
+  /* Left buttons column */
+  .mobile-menu-buttons {
+    display: flex; flex-direction: column; gap: 0.5rem; grid-column: 1; grid-row: 1;
+  }
+  .ctrl-icon-btn { background: rgba(0,0,0,0.3); border: 1px solid currentColor; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: inherit; font-size: 1.2rem; }
+
+  /* Hologram & Notepad */
+  .hologram-container { grid-column: 2; grid-row: 1; }
+  .notepad { grid-column: 2; grid-row: 2; max-width: 100%; }
+  
+  .avatar-controls { grid-column: 2; grid-row: 3; display: flex; justify-content: center; gap: 1rem; margin-top: 0.5rem; }
+
+  /* Tabs & Content */
+  .dash-tabs { order: 3; margin: 1rem; }
+  .tab-content-wrapper { order: 4; padding: 1rem; min-height: 300px; }
+  .enter-btn { order: 5; margin: 1rem; }
+}
+/* Add this to the top */
+.global-top-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 60px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 2rem;
+  background: rgba(0,0,0,0.8);
+  border-bottom: 2px solid #ff69b4;
+  z-index: 100;
+  color: white;
+}
+.global-top-bar .nav-actions button {
+  background: transparent; border: 1px solid white; color: white; padding: 0.4rem 1rem; cursor: pointer; margin-left: 1rem;
+}
+
+/* Adjust the window height to fit under the top bar */
+#cover-page {
+  padding-top: 60px; /* Space for top bar */
+  box-sizing: border-box;
+}
+.holo-window {
+  height: calc(100vh - 80px); /* Fill the rest of the screen */
+  margin: 0 auto;
 }

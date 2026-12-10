@@ -458,3 +458,10 @@ body.dark-mode .custom-activity-row {
     font-size: 0.7rem;
   }
 }
+.floating-save-container {
+  position: sticky;
+  top: 10px; 
+  z-index: 100;
+  text-align: right;
+  margin-bottom: 1rem;
+}
