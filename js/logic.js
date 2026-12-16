@@ -165,13 +165,35 @@ function renderDashTerminal() {
     `;
   }
 
+   // Currently Reading Widget (max 3 books)
+  const readingBooks = (DATA.literatureNotes || []).filter(b => b.status === 'reading');
+  let readingHtml = '';
+  if (readingBooks.length) {
+    const shown = readingBooks.slice(0, 3);
+    const bookLines = shown.map(book => {
+      const pct = calculateBookProgress(book);
+      const mins = getBookReadingMinutes(book);
+      const pctStr = pct !== null ? ` · ${pct}%` : '';
+      return `  - ${escapeHtml(book.title)} (${formatReadingTime(mins)}${pctStr})`;
+    }).join('<br>');
+    
+    readingHtml = `
+      > currently_reading: <span onclick="this.nextElementSibling.classList.toggle('hidden')" style="cursor:pointer; text-decoration: underline; color: var(--accent-ink);">${readingBooks.length} book${readingBooks.length > 1 ? 's' : ''}</span>
+      <div class="hidden" style="margin-top: 0.5rem; font-size: 0.8rem; border-left: 2px solid #555; padding-left: 0.5rem;">
+        ${bookLines}
+        ${readingBooks.length > 3 ? `<br><span onclick="goToLiteratureHub()" style="cursor:pointer; text-decoration: underline; color: var(--accent-blue);">View All (${readingBooks.length}) →</span>` : ''}
+      </div><br>
+    `;
+  }
+
   out.innerHTML = `
     > status: <span style="color: var(--accent-ink);">${statusMsg}</span><br>
     > mood: ${mood}/10<br>
     > feeling: ${feeling}<br>
     > energy: ${energy}/10<br>
     > methods: ${methodStr}<br>
-    > media: ${mediaHtml}
+    > media: ${mediaHtml}<br>
+    ${readingHtml}
   `;
 }
 
@@ -221,6 +243,46 @@ function updateDashboard() {
 }
 function openTutorial() {
   alert("Tutorial content coming soon!");
+}
+function renderCurrentlyReading() {
+  const reading = (DATA.literatureNotes || []).filter(b => b.status === 'reading');
+  if (!reading.length) return '<div class="currently-reading-empty">No books currently reading.</div>';
+
+  const shown = reading.slice(0, 3);
+  const cards = shown.map(book => {
+    const pct = calculateBookProgress(book);
+    const mins = getBookReadingMinutes(book);
+    return `
+      <div class="currently-reading-item" onclick="openBookFromCover('${book.id}')">
+        <div class="currently-reading-title">${escapeHtml(book.title)}</div>
+        <div class="currently-reading-author">${escapeHtml(book.author || 'Unknown')}</div>
+        ${pct !== null ? `<div class="reading-progress"><div class="reading-progress-fill" style="width:${pct}%"></div></div><div class="currently-reading-pct">${pct}%</div>` : ''}
+        <div class="currently-reading-time">${formatReadingTime(mins)} logged</div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="currently-reading-section">
+      <h4>Currently Reading</h4>
+      ${cards}
+      ${reading.length > 3 ? `<div class="view-all-link" onclick="goToLiteratureHub()">View All →</div>` : ''}
+    </div>
+  `;
+}
+
+function openBookFromCover(bookId) {
+  // Exit lab if needed, go to notes, literature, open quotes
+  if (typeof enterLab === 'function') enterLab();
+  if (typeof setNotesTab === 'function') setNotesTab('literature');
+  if (typeof openBookQuotes === 'function') {
+    setTimeout(() => openBookQuotes(bookId), 150);
+  }
+}
+
+function goToLiteratureHub() {
+  if (typeof enterLab === 'function') enterLab();
+  if (typeof setNotesTab === 'function') setNotesTab('literature');
 }
 
 /* ═══ BOOT ═══ */
