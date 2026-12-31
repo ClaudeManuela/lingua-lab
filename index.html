@@ -35,38 +35,29 @@
         <button class="mode-toggle-btn" type="button" onclick="cycleDashBg(1)" aria-label="Next background">BG ›</button>
       </div>
       <button class="mode-toggle-btn" type="button" onclick="openSettings()">SETTINGS</button>
+      <button class="mode-toggle-btn" id="theme-toggle-btn" type="button" onclick="toggleDashboardMode()">DAY / NIGHT</button>
       <button class="mode-toggle-btn close-book-control hidden" type="button" onclick="exitLab()">CLOSE BOOK</button>
     </nav>
   </header>
 
   <!-- LAYER 1: THE FRONT DOOR (DASHBOARD) -->
-    <div id="cover-page" class="page active dark-mode">
+  <div id="cover-page" class="page active dark-mode">
     
-    <!-- Dashboard title and global appearance controls -->
-    <header class="dashboard-top-bar">
-      <div class="dashboard-title">hi, i'm claude</div>
-      <div class="dashboard-top-actions">
-        <div class="dashboard-lang-controls" aria-label="Dashboard language">
-          <button class="dash-btn" type="button" onclick="changeDashLang(-1)" aria-label="Previous language">‹</button>
-          <span id="dash-lang-display">en</span>
-          <button class="dash-btn" type="button" onclick="changeDashLang(1)" aria-label="Next language">›</button>
-        </div>
-              <button class="mode-toggle-btn" type="button" onclick="setDashboardMode('light')">DAY MODE</button>
-      <button class="mode-toggle-btn" type="button" onclick="setDashboardMode('dark')">NIGHT MODE</button>
-        <span class="dashboard-subtitle">MY DASHBOARD</span>
-      </div>
-    </header>
-
-    <!-- MAIN WINDOW (takes remaining height) -->
     <div class="holo-window" id="dashboard-bg">
       
-      <!-- BODY -->
+     <div class="ascii-container">
+  <div class="ascii-controls">
+    <button id="ascii-pause-btn" type="button" onclick="toggleAsciiPause()" aria-label="Pause ASCII loop">⏸</button>
+    <button id="ascii-restart-btn" type="button" onclick="restartAsciiLoop()" aria-label="Restart ASCII loop">↺</button>
+  </div>
+  <canvas id="animation" width="600" height="230"></canvas>
+</div>
+
       <main class="holo-body">
         
-        <!-- LEFT: HOLOGRAM & NOTEPAD -->
+        <!-- LEFT COLUMN: Avatar + About Me (30% desktop, stacked top-left on mobile) -->
         <div class="holo-left">
           
-          <!-- HOLOGRAM (Cleaned up, no middle circles) -->
           <div class="hologram-container">
             <div class="ldr-hologram" role="status" aria-label="Loading">
               <span class="ldr-hologram-globe">
@@ -80,63 +71,57 @@
             </div>
           </div>
 
-          <!-- NOTEPAD -->
           <div class="notepad">
-            <div class="notepad-header">about.me</div>
+            <div class="notepad-header">ABOUT.ME</div>
             <div class="notepad-content">
+              <p class="notepad-intro-title">hi, i'm claude</p>
               <p id="typewriter-hi" class="notepad-text"></p>
               <p id="typewriter-goal" class="notepad-text goal-text"></p>
-              <hr style="border-top: 1px dashed #d3c4b3; margin: 1rem 0;">
-              <button class="ctrl-btn" style="width: 100%; text-align: left; margin-bottom: 0.5rem;" onclick="triggerGoalTyping()">my goal</button>
-              <button class="ctrl-btn" style="width: 100%; text-align: left;" onclick="openTutorial()">how to use</button>
+              <hr class="notepad-divider">
+              <button class="ctrl-btn notepad-goal-btn" type="button" onclick="triggerGoalTyping()">my goal</button>
             </div>
           </div>
-          
+
         </div>
 
-        <!-- RIGHT: ASCII & TABS -->
+        <!-- RIGHT COLUMN: Language controls + Enter Lab + Tabs (70% desktop, right side on mobile) -->
         <div class="holo-right">
           
-          <!-- ASCII ANIMATION (Moves to top on mobile) -->
-                   <div class="ascii-container" style="padding-bottom: 0;">
-            <canvas id="animation" width="600" height="200"></canvas>
+          <div class="holo-lab-controls">
+            <div class="dashboard-lang-controls" aria-label="Dashboard language">
+              <button class="dash-btn" type="button" onclick="changeDashLang(-1)" aria-label="Previous language">‹</button>
+              <span id="dash-lang-display">en</span>
+              <button class="dash-btn" type="button" onclick="changeDashLang(1)" aria-label="Next language">›</button>
+            </div>
             <button class="enter-btn" onclick="enterLab()">[ enter lab ]</button>
-            <button id="restart-ascii-btn" class="ctrl-btn hidden" onclick="restartAsciiLoop()" style="margin-top: 0.5rem;">↺ restart loop</button>
           </div>
 
-          <!-- TABS -->
-          <div class="dash-tabs">
-            <button class="dash-tab active" onclick="setDashTab('stats', this)">stats</button>
-            <button class="dash-tab" onclick="setDashTab('terminal', this)">terminal</button>
-            <button class="dash-tab" onclick="setDashTab('levels', this)">levels</button>
-          </div>
+        <div class="dash-tabs">
+  <button class="dash-tab active" onclick="setDashTab('stats', this)">overall</button>
+  <button class="dash-tab" onclick="setDashTab('today', this)">today</button>
+  <button class="dash-tab" onclick="setDashTab('levels', this)">levels</button>
+</div>
 
-          <!-- TAB CONTENT -->
-          <div class="tab-content-wrapper">
-            
-            <!-- STATS -->
-            <div id="tab-stats" class="tab-content active">
-              <div class="stats-digital">
-                <div class="stat-item"><span class="stat-label">languages</span><strong id="dash-lang-count">0</strong></div>
-                <div class="stat-item"><span class="stat-label">words</span><strong id="dash-total-words">0</strong></div>
-                <div class="stat-item"><span class="stat-label">hours</span><strong id="dash-total-hours">0</strong></div>
-              </div>
-            </div>
+<div class="tab-content-wrapper">
+  <!-- OVERALL (baseline) -->
+  <div id="tab-stats" class="tab-content active">
+    <div class="stats-digital">
+      <div class="stat-item"><span class="stat-label">languages</span><strong id="dash-lang-count">0</strong></div>
+      <div class="stat-item"><span class="stat-label">words</span><strong id="dash-total-words">0</strong></div>
+      <div class="stat-item"><span class="stat-label">hours</span><strong id="dash-total-hours">0</strong></div>
+    </div>
+  </div>
 
-            <!-- TERMINAL -->
-            <div id="tab-terminal" class="tab-content">
-              <div class="terminal-window">
-                <div class="terminal-line">> system_status</div>
-                <div id="terminal-daily-summary">Loading...</div>
-              </div>
-            </div>
+  <!-- TODAY -->
+  <div id="tab-today" class="tab-content">
+    <div class="terminal-window" id="terminal-daily-summary">Loading...</div>
+  </div>
 
-            <!-- LEVELS (Floating Circles) -->
-            <div id="tab-levels" class="tab-content">
-              <div class="dash-lang-list" id="dash-lang-list"></div>
-            </div>
-
-          </div>
+  <!-- LEVELS -->
+  <div id="tab-levels" class="tab-content">
+    <div class="dash-lang-list" id="dash-lang-list"></div>
+  </div>
+</div>
 
         </div>
 
@@ -149,24 +134,23 @@
   <!-- ========================================== -->
   <div id="notebook-page" class="page hidden">
     
-    <!-- EDIT BANNER -->
     <div id="edit-banner" class="edit-banner hidden">
       <span>EDIT MODE ACTIVE</span>
       <button onclick="exitEditMode()">EXIT</button>
     </div>
 
-    <!-- TOC PAGE -->
     <div id="toc-page" class="page active">
       <div class="book-page">
         <h2>Table of Contents</h2>
-               <ul class="toc">
-          <li onclick="goToSection('logs')">1. LOGBOOK <small>Daily Entries, Media</small></li>
-          <li onclick="goToSection('vocabulary')">2. VOCABULARY <small>Study, Garden, Palace</small></li>
-          <li onclick="goToSection('syntax')">3. SYNTAX <small>BTS, Translation</small></li>
-          <li onclick="goToSection('notes')">4. NOTES <small>Learning Logs, Literature</small></li>
-          <li onclick="goToSection('goals')">5. GOALS <small>Bucket List, Languages</small></li>
-          <li onclick="goToSection('fluency')">6. FLUENCY & LABS <small>Levels, Graphs</small></li>
-        </ul>
+<ul class="toc">
+  <li onclick="goToSection('logs')">1. LOGBOOK <small>Daily Entries, Physiology, Media</small></li>
+  <li onclick="goToSection('vocabulary')">2. VOCABULARY <small>Study, Garden, Palace, Orchard, Database</small></li>
+  <li onclick="goToSection('syntax')">3. SYNTAX <small>BTS Studio, Grammar, Interpreter</small></li>
+  <li onclick="goToSection('notes')">4. NOTES <small>Journal, Literature, Culture, Etymology, Z-Library</small></li>
+  <li onclick="goToSection('goals')">5. GOALS <small>Todo, Long-term Goals, Achievements</small></li>
+  <li onclick="goToSection('graphs')">6. GRAPHS <small>Analytics & Brain Map</small></li>
+  <li onclick="goToSection('levels')">7. LEVELS <small>Language Pages & Frameworks</small></li>
+</ul>
       </div>
 
       <div class="book-page">
@@ -188,23 +172,47 @@
       </div>
     </div>
 
-    <!-- PAGES -->
-    <div id="logs-page" class="page"></div>
-    <div id="language-page" class="page"></div>
-    <div id="vocabulary-page" class="page"></div>
-    <div id="notes-page" class="page"></div>
-    <div id="syntax-page" class="page"></div>
-    <div id="goals-page" class="page"></div>
-    <div id="fluency-page" class="page"></div>
-    <div id="results-page" class="page"></div>
-    <div id="levels-page" class="page"></div>
-    <div id="graphs-page" class="page"></div>
+   <div id="logs-page" class="page"></div>
+<div id="vocabulary-page" class="page"></div>
+<div id="syntax-page" class="page"></div>
+<div id="notes-page" class="page"></div>
+<div id="goals-page" class="page"></div>
+<div id="graphs-page" class="page"></div>
+<div id="levels-page" class="page"></div>
+<div id="language-page" class="page"></div>
 
-  </div> <!-- END NOTEBOOK PAGE -->
+  </div>
 
   <!-- ========================================== -->
   <!-- MODALS                                     -->
   <!-- ========================================== -->
+
+  <!-- GRAPH MODAL -->
+<div id="graph-modal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width: 900px; width: 92vw;">
+    <div class="modal-header">
+      <h2 id="graph-modal-title">Graph</h2>
+      <button class="remove-btn" onclick="document.getElementById('graph-modal').classList.add('hidden')">X</button>
+    </div>
+    <div class="modal-body">
+      <canvas id="modal-chart-canvas" style="width:100%; height:380px;"></canvas>
+
+      <div id="brain-map-timeline-container" style="display:none; gap:1rem;">
+        <div style="flex:1; min-width:0;">
+          <div id="brain-day-title" style="font-weight:bold; margin-bottom:0.5rem;">—</div>
+          <div id="brain-map-day-display" style="min-height:220px;"></div>
+          <div id="brain-physio-data" style="font-size:0.85rem; margin-top:1rem;"></div>
+          <div id="brain-lab-note" style="font-size:0.8rem; margin-top:1rem; font-style:italic;"></div>
+        </div>
+        <div style="flex:1; min-width:0;">
+          <canvas id="brain-timeline-chart" style="width:100%; height:180px;"></canvas>
+          <button class="add-btn small" onclick="toggleBrainMediaInfo()">Toggle Media / Sessions</button>
+          <div id="brain-media-info" style="font-size:0.75rem; margin-top:0.75rem;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
   <div id="settings-modal" class="modal-overlay hidden">
     <div class="modal-box">
       <div class="modal-header">
@@ -231,12 +239,14 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- SCRIPTS                                    -->
+  <!-- HELLA SCRIPTS                                    -->
   <!-- ========================================== -->
   <script src="js/core/core.js"></script>
   <script src="js/core/ascii-art.js"></script>
   <script src="js/core/vocabulary.js"></script>
   <script src="js/core/bts.js"></script>
+  <script src="js/core/syntax.js"></script>
+  <script src="js/goals.js"></script>
   <script src="js/brain-map.js"></script>
   <script src="js/sprite-slicer.js"></script>
   <script src="js/avatar.js"></script>

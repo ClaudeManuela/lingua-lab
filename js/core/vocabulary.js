@@ -28,7 +28,6 @@ function renderVocabulary() {
             <button class="vocab-pill pill-garden ${vocabTab === 'garden' ? 'active' : ''}" onclick="setVocabTab('garden')">Garden</button>
             <button class="vocab-pill pill-palace ${vocabTab === 'palace' ? 'active' : ''}" onclick="setVocabTab('palace')">Memory Palace</button>
             <button class="vocab-pill pill-orchard ${vocabTab === 'orchard' ? 'active' : ''}" onclick="setVocabTab('orchard')">Orchard</button>
-            <button class="vocab-pill pill-bts ${vocabTab === 'bts' ? 'active' : ''}" onclick="setVocabTab('bts')">BTS</button>
           </div>
         </div>
         <div class="vocab-content" id="vocab-content"></div>
@@ -121,10 +120,6 @@ function renderVocabContent() {
         }
           } else if (vocabTab === 'orchard') {
     renderOrchard();
-  }   else if (vocabTab === 'bts') {
-    if (typeof renderBTS === 'function') {
-      renderBTS('vocab-content');
-    }
   }
  }
         

@@ -3,6 +3,29 @@
    Everything lives inside notebook spreads
    ============================================ */
 
+// ─── LEVEL HELPERS ───────────────────────────
+function normalizeLevelForLang(slug, value) {
+  const options = getLevelOptions(slug);
+  if (options.includes(value)) return value;
+  // Legacy CEFR stored on non-CEFR language: map by relative index
+  const legacyIdx = SKILL_LEVELS.indexOf(value);
+  if (legacyIdx >= 0) {
+    const mappedIdx = Math.round((legacyIdx / (SKILL_LEVELS.length - 1)) * (options.length - 1));
+    return options[mappedIdx];
+  }
+  return options[0];
+}
+
+function formatLevelLabel(slug, level) {
+  const fw = getLanguageFramework(slug);
+  if (!level) return '—';
+  if (fw === 'CEFR') return level;
+  if (level.startsWith(fw) || (LEVEL_FRAMEWORKS[fw] && LEVEL_FRAMEWORKS[fw].levels.includes(level))) {
+    return `${LEVEL_FRAMEWORKS[fw].label} ${level}`;
+  }
+  return level;
+}
+
 // ─── MAIN LEVELS INDEX ───────────────────────
 function renderLevelsIndex() {
   const container = document.getElementById('levels-page');
@@ -67,7 +90,8 @@ function renderLevelsIndex() {
           <div style="font-size: 0.8rem; color: var(--paper-ink); line-height: 1.6;">
             Each language has its own page with official level, five skill
             breakdowns, custom test results, permanent notes, and reflections.
-            All levels use granular CEFR tiers: A0 Low → C2 High.
+            Romance languages &amp; English use CEFR (A0 Low → C2 High); Korean uses TOPIK (1–6),
+            Japanese uses JLPT (N5–N1), and Arabic uses a Syrian Dialect scale (D1–D5).
           </div>
         </div>
       </div>
@@ -107,6 +131,11 @@ function renderLanguagePage(slug) {
   const reflections = getLanguageReflections(DATA, slug);
   const admin = isEditable();
 
+  const fw = getLanguageFramework(slug);
+  const fwMeta = LEVEL_FRAMEWORKS[fw] || { label: 'CEFR' };
+  const headerExtra = (meta.dialectLabel && meta.dialectLabel !== fwMeta.label)
+    ? ` · ${meta.dialectLabel}` : '';
+
   const lastStudiedText = daysSince === null ? 'never'
     : daysSince === 0 ? 'today'
     : daysSince === 1 ? '1 day ago'
@@ -117,7 +146,7 @@ function renderLanguagePage(slug) {
 
       <!-- LEFT PAGE -->
       <div class="book-page">
-        <h2>${meta.flag} ${meta.name}</h2>
+        <h2>${meta.flag} ${meta.name} <small style="font-size:0.65rem; opacity:0.75;">${fwMeta.label}${headerExtra}</small></h2>
 
         <div class="index-card">
           <div class="index-card-title">Official Level</div>
@@ -126,7 +155,7 @@ function renderLanguagePage(slug) {
               <span>Current:</span>
               ${admin 
                 ? `<select class="lang-select" onchange="updateLanguageField('${slug}', 'official', this.value)" style="max-width: 140px;">
-                     ${SKILL_LEVELS.map(l => `<option value="${l}" ${l === official ? 'selected' : ''}>${l}</option>`).join('')}
+                     ${getLevelOptions(slug).map(l => `<option value="${l}" ${l === normalizeLevelForLang(slug, official) ? 'selected' : ''}>${l}</option>`).join('')}
                    </select>`
                 : `<strong>${official}</strong>`}
             </div>
@@ -134,7 +163,7 @@ function renderLanguagePage(slug) {
               <span>Target:</span>
               ${admin
                 ? `<select class="lang-select" onchange="updateLanguageField('${slug}', 'target', this.value)" style="max-width: 140px;">
-                     ${SKILL_LEVELS.map(l => `<option value="${l}" ${l === target ? 'selected' : ''}>${l}</option>`).join('')}
+                     ${getLevelOptions(slug).map(l => `<option value="${l}" ${l === normalizeLevelForLang(slug, target) ? 'selected' : ''}>${l}</option>`).join('')}
                    </select>`
                 : `<strong>${target}</strong>`}
             </div>
@@ -160,15 +189,15 @@ function renderLanguagePage(slug) {
         </div>
 
         <div class="index-card">
-          <div class="index-card-title">Level Progress</div>
+          <div class="index-card-title">Level Progress (${fwMeta.label})</div>
           <div class="lang-sparkline">
             <div class="lang-sparkline-bar">
-              <div class="lang-sparkline-fill" style="width: ${getLevelProgress(official)}%; background: ${meta.accent};"></div>
+              <div class="lang-sparkline-fill" style="width: ${getLevelProgressForLang(slug, official)}%; background: ${meta.accent};"></div>
             </div>
             <div class="lang-sparkline-labels">
-              <span>A0</span><span>A1</span><span>A2</span><span>B1</span><span>B2</span><span>C1</span><span>C2</span>
+              ${getLevelMarkers(slug).map(m => `<span>${m}</span>`).join('')}
             </div>
-            <div class="lang-sparkline-info">${official} → target ${target}</div>
+            <div class="lang-sparkline-info">${formatLevelLabel(slug, official)} → target ${formatLevelLabel(slug, target)}</div>
           </div>
         </div>
 
@@ -270,8 +299,9 @@ function renderLanguagePage(slug) {
 
 function renderSkillRow(slug, key, label, value) {
   const meta = LANGUAGES[slug];
-  const progress = getLevelProgress(value);
+  const progress = getLevelProgressForLang(slug, value);
   const admin = isEditable();
+  const normalized = normalizeLevelForLang(slug, value);
 
   return `
     <div class="lang-skill-row">
@@ -281,7 +311,7 @@ function renderSkillRow(slug, key, label, value) {
       </div>
       ${admin 
         ? `<select class="lang-skill-select" onchange="updateSkill('${slug}', '${key}', this.value)">
-             ${SKILL_LEVELS.map(l => `<option value="${l}" ${l === value ? 'selected' : ''}>${l}</option>`).join('')}
+             ${getLevelOptions(slug).map(l => `<option value="${l}" ${l === normalized ? 'selected' : ''}>${l}</option>`).join('')}
            </select>`
         : `<span class="lang-skill-value">${value}</span>`}
     </div>
@@ -384,14 +414,14 @@ function getDaysSinceLastStudied(data, slug) {
   let mostRecentDate = null;
 
   (data.dailyLogs || []).forEach(log => {
-  (log.sessions || []).forEach(s => {
-    const audioLang = (s.language || '').toLowerCase();
-    const subLang = (s.subtitleLanguage || '').toLowerCase();
-    if (audioLang === target || subLang === target) {
-      if (!mostRecentDate || new Date(log.date) > new Date(mostRecentDate)) {
-        mostRecentDate = log.date;
+    (log.sessions || []).forEach(s => {
+      const audioLang = (s.language || '').toLowerCase();
+      const subLang = (s.subtitleLanguage || '').toLowerCase();
+      if (audioLang === target || subLang === target) {
+        if (!mostRecentDate || new Date(log.date) > new Date(mostRecentDate)) {
+          mostRecentDate = log.date;
+        }
       }
-    }
     });
     (log.mediaConsumed || []).forEach(m => {
       if ((m.language || '').toLowerCase() === target || (m.audioLanguage || '').toLowerCase() === target) {
@@ -421,7 +451,6 @@ function getLanguageSummary(data, slug) {
   let firstDate = null;
 
   (data.dailyLogs || []).forEach(log => {
-    // 1. Calculate Study Sessions
     (log.sessions || []).forEach(s => {
       const audioLang = (s.language || '').toLowerCase();
       const subLang = (s.subtitleLanguage || '').toLowerCase();
@@ -438,7 +467,6 @@ function getLanguageSummary(data, slug) {
       }
     });
 
-    // 2. Calculate Media Consumption
     (log.mediaConsumed || []).forEach(m => {
       const audioLang = (m.language || '').toLowerCase();
       const subLang = (m.subtitleLanguage || '').toLowerCase();
@@ -477,7 +505,6 @@ function getLanguageReflections(data, slug) {
     .filter(r => r.language === slug)
     .sort((a, b) => new Date(b.date) - new Date(a.date));
 }
-
 
 function formatDateShort(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');

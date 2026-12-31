@@ -47,12 +47,29 @@ function cycleDashTheme(dir) {
   setDashboardMode(currentDashTheme === 'cyber' ? 'light' : 'dark');
 }
 
+function toggleDashboardMode() {
+  const isDark = document.body.classList.contains('dark-mode') ||
+                 document.getElementById('cover-page').classList.contains('dark-mode');
+  setDashboardMode(isDark ? 'light' : 'dark');
+}
 function setDashboardMode(mode) {
   const isDark = mode === 'dark';
   localStorage.setItem('linguaLabMode', isDark ? 'dark' : 'light');
   document.body.classList.toggle('dark-mode', isDark);
+
+  const cover = document.getElementById('cover-page');
+  if (cover) {
+    cover.classList.toggle('dark-mode', isDark);
+    cover.classList.toggle('light-mode', !isDark);
+  }
+
+  const btn = document.getElementById('theme-toggle-btn');
+  if (btn) btn.textContent = isDark ? 'DAY MODE' : 'NIGHT MODE';
+
   currentDashTheme = isDark ? 'cyber' : 'light';
   updateDashboardUI();
+
+  if (typeof refreshAsciiTheme === 'function') refreshAsciiTheme();
 }
 
 function cycleDashBg(dir) {
@@ -87,7 +104,10 @@ function triggerGoalTyping() {
 /* ═══ TABS & CONTENT ═══ */
 function setDashTab(tabName, button) {
   const tab = document.getElementById(`tab-${tabName}`);
-  if (!tab) return;
+  if (!tab) {
+    console.warn(`Tab content #tab-${tabName} not found`);
+    return;
+  }
 
   document.querySelectorAll('#cover-page .tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('#cover-page .dash-tab').forEach(el => el.classList.remove('active'));
@@ -96,32 +116,79 @@ function setDashTab(tabName, button) {
   if (button) button.classList.add('active');
 
   if (tabName === 'levels') renderDashLevels();
-  if (tabName === 'terminal') renderDashTerminal();
+  if (tabName === 'today') renderDashTerminal();
+  if (tabName === 'stats') updateDashboard(); 
 }
 
 function renderDashLevels() {
   const container = document.getElementById('dash-lang-list');
   if (!container) return;
-  
-  const sizeMap = { 'A0': 50, 'A1': 60, 'A2': 70, 'B1': 90, 'B2': 110, 'C1': 130, 'C2': 150 };
 
-  container.innerHTML = Object.keys(LANGUAGES).map(slug => {
+  container.innerHTML = LANGUAGE_ORDER.map(slug => {
     const meta = LANGUAGES[slug];
-    const data = DATA.languageLevels[slug] || {};
-    const level = data.official || 'A0';
-    const baseLevel = level.substring(0, 2);
-    const size = sizeMap[baseLevel] || 50;
+    const data = DATA.languageLevels?.[slug] || {};
+    const official = data.official || meta.defaultOfficial || 'A0 Low';
+    const pct = Math.round(getLevelProgressForLang(slug, official));
+    const summary = getLanguageSummary(DATA, slug);
+    const hoursText = formatHoursShort(summary.totalMinutes);
+
+    // Words filtered from DATA.vocabulary
+    const targetName = meta.name.toLowerCase();
+    const wordsCount = (DATA.vocabulary || []).filter(w => {
+      const wl = (w.language || '').toLowerCase();
+      return wl === slug || wl === targetName;
+    }).length;
+
+    const daysSince = getDaysSinceLastStudied(DATA, slug);
+    const lastText = daysSince === null ? 'never'
+      : daysSince === 0 ? 'today'
+      : daysSince === 1 ? '1d ago'
+      : `${daysSince}d ago`;
+    const recColor = getRecencyColor(daysSince);
+
+    const fw = getLanguageFramework(slug);
+    const fwLabel = LEVEL_FRAMEWORKS[fw]?.label || 'CEFR';
 
     return `
-      <div class="brain-circle" onclick="openLanguagePage('${slug}')" 
-           style="width: ${size}px; height: ${size}px; background: ${meta.accent};">
-        <span class="flag">${meta.flag}</span>
-        <span class="level">${level}</span>
+      <div class="dash-lang-card" role="button" tabindex="0"
+     style="--lang-accent: ${meta.accent}; --lang-accent-soft: ${meta.accentSoft}; --pct: ${pct}%;"
+     onclick="openLanguageFromDash('${slug}')"
+     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLanguageFromDash('${slug}');}">
+
+  <div class="dash-lang-card-top">
+    <span class="dash-lang-name">${meta.flag} ${meta.name}</span>
+    <span class="dash-lang-level">${official}</span>
+  </div>
+
+  <div class="dash-lang-visual">
+    <div class="dash-brain" aria-hidden="true">
+      <div class="dash-brain-empty"></div>
+      <div class="dash-brain-fill" style="height: ${pct}%;"></div>
+    </div>
+
+    <div class="dash-lang-bars">
+      <div class="dash-lang-bar">
+        <div class="dash-lang-fill" style="width: ${pct}%; background: ${meta.accent};"></div>
       </div>
+      <div class="dash-lang-pct">${pct}%</div>
+    </div>
+  </div>
+
+  <div class="dash-lang-meta">
+    <span>${hoursText} · ${wordsCount}w · ${lastText}</span>
+    <span class="dash-lang-arrow" style="color: ${meta.accent};">→</span>
+  </div>
+</div>
     `;
   }).join('');
 }
 
+function openLanguageFromDash(slug) {
+  if (typeof enterLab === 'function') enterLab();
+  if (typeof openLanguagePage === 'function') {
+    setTimeout(() => openLanguagePage(slug), 80);
+  }
+}
 function renderDashTerminal() {
   const out = document.getElementById('terminal-daily-summary');
   if (!out) return;

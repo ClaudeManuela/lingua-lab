@@ -6,7 +6,7 @@
    and days since last studied, recency color, and skill level progress
    ============================================ */
 
-   function localDateStr(d = new Date()) {
+  function localDateStr(d = new Date()) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -110,7 +110,17 @@ const LANGUAGES = {
     permanentNote: '',
     target: 'C2 Low'
   }
+  
 };
+LANGUAGES.korean.framework = 'TOPIK';
+LANGUAGES.japanese.framework = 'JLPT';
+LANGUAGES.arabic.framework = 'SYRIAN';
+LANGUAGES.arabic.dialectLabel = 'Syrian Dialect';
+
+// Default for the rest:
+['portuguese','italian','spanish','french','english'].forEach(slug => {
+  if (!LANGUAGES[slug].framework) LANGUAGES[slug].framework = 'CEFR';
+});
 
 const LANGUAGE_ORDER = ['korean', 'portuguese', 'italian', 'arabic', 'japanese', 'spanish', 'french', 'english'];
 
@@ -125,6 +135,74 @@ const SKILL_LEVELS = [
   'C2 Low', 'C2 Mid', 'C2 High'
 ];
 
+const LEVEL_FRAMEWORKS = {
+  CEFR: {
+    label: 'CEFR',
+    levels: SKILL_LEVELS, // reuse existing array as-is
+    markers: ['A0','A1','A2','B1','B2','C1','C2']
+  },
+  TOPIK: {
+    label: 'TOPIK',
+    levels: [
+      '1 Low','1 Mid','1 High',
+      '2 Low','2 Mid','2 High',
+      '3 Low','3 Mid','3 High',
+      '4 Low','4 Mid','4 High',
+      '5 Low','5 Mid','5 High',
+      '6 Low','6 Mid','6 High'
+    ],
+    markers: ['1','2','3','4','5','6']
+  },
+  JLPT: {
+    label: 'JLPT',
+    levels: [
+      'N5 Low','N5 Mid','N5 High',
+      'N4 Low','N4 Mid','N4 High',
+      'N3 Low','N3 Mid','N3 High',
+      'N2 Low','N2 Mid','N2 High',
+      'N1 Low','N1 Mid','N1 High'
+    ],
+    markers: ['N5','N4','N3','N2','N1']
+  },
+  SYRIAN: {
+    label: 'Syrian Dialect',
+    levels: [
+      'D1 Low','D1 Mid','D1 High',
+      'D2 Low','D2 Mid','D2 High',
+      'D3 Low','D3 Mid','D3 High',
+      'D4 Low','D4 Mid','D4 High',
+      'D5 Low','D5 Mid','D5 High'
+    ],
+    markers: ['D1','D2','D3','D4','D5']
+  }
+};
+function getLanguageFramework(slug) {
+  return (LANGUAGES[slug] && LANGUAGES[slug].framework) || 'CEFR';
+}
+
+function getLevelOptions(slug) {
+  const fw = LEVEL_FRAMEWORKS[getLanguageFramework(slug)];
+  return fw ? fw.levels : SKILL_LEVELS;
+}
+
+function getLevelMarkers(slug) {
+  const fw = LEVEL_FRAMEWORKS[getLanguageFramework(slug)];
+  return fw ? fw.markers : ['A0','A1','A2','B1','B2','C1','C2'];
+}
+
+// Backward-compatible progress: understands both legacy CEFR strings and new framework labels
+function getLevelProgressForLang(slug, level) {
+  const fwKey = getLanguageFramework(slug);
+  const levels = getLevelOptions(slug);
+  const idx = levels.indexOf(level);
+  if (idx >= 0) return ((idx + 1) / levels.length) * 100;
+
+  // Legacy fallback: old CEFR placeholder stored on a non-CEFR language
+  const legacyIdx = SKILL_LEVELS.indexOf(level);
+  if (legacyIdx >= 0) return ((legacyIdx + 1) / SKILL_LEVELS.length) * 100;
+
+  return 0;
+}
 function getLevelIndex(level) {
   const idx = SKILL_LEVELS.indexOf(level);
   return idx >= 0 ? idx : 0;
@@ -988,6 +1066,32 @@ async function loadFromCloud() {
   return loadData();
 }
 
+function migrateLegacyFrameworks() {
+  if (!DATA.languageLevels) return;
+  ['korean', 'japanese', 'arabic'].forEach(slug => {
+    const entry = DATA.languageLevels[slug];
+    if (!entry) return;
+    const options = getLevelOptions(slug);
+    const convert = (val) => {
+      if (!val || options.includes(val)) return val;
+      const legacyIdx = SKILL_LEVELS.indexOf(val);
+      if (legacyIdx >= 0) {
+        const mappedIdx = Math.round((legacyIdx / (SKILL_LEVELS.length - 1)) * (options.length - 1));
+        return options[mappedIdx];
+      }
+      return options[0];
+    };
+    entry.official = convert(entry.official);
+    entry.target = convert(entry.target);
+    if (entry.skills) {
+      Object.keys(entry.skills).forEach(k => {
+        entry.skills[k] = convert(entry.skills[k]);
+      });
+    }
+  });
+  saveData(DATA);
+}
+
 // Pure Calculations - all the raw numbers
 
 // ─── CALCULATIONS ────────────────────────────
@@ -1366,58 +1470,44 @@ function closeNotebook() {
 }
 
 function goToSection(section) {
-  if (section === 'toc') {
-    showPage('notebook-page');
-    return;
-  }
-    if (section === 'logs') {
-    if (typeof renderLogbook === 'function') {
+  switch (section) {
+    case 'logs':
       renderLogbook();
       showPage('logs-page');
-      return;
-    }
-  }
-  if (section === 'notes') {
-    if (typeof renderNotesPage === 'function') {
-      showPage('notes-page');
-      renderNotesPage();
-      return;
-    }
-  }
- if (section === 'results') {
-    if (typeof renderResultsPage === 'function') {
-      showPage('results-page');
-      renderResultsPage();
-      return;
-    }
-  }
-  if (section === 'vocabulary') {
-    if (typeof renderVocabulary === 'function') {
+      break;
+    case 'vocabulary':
+  if (typeof renderVocabularyHub === 'function') {
+    renderVocabularyHub();
+  } else if (typeof renderVocabulary === 'function') {
     renderVocabulary();
-    showPage('vocabulary-page');
-    return;
+  } else {
+    console.warn('Vocabulary renderer not found');
   }
-    if (section === 'syntax') {
-    if (typeof setVocabTab === 'function') setVocabTab('bts');
-    showPage('vocabulary-page'); 
-    return;
-  }
-}
-  if (section === 'levels') {
-    if (typeof renderLevelsIndex === 'function') {
-      renderLevelsIndex();
-      showPage('levels-page');
-      return;
-    }
-  }
-  if (section === 'graphs') {
-    if (typeof renderGraphsPage === 'function') {
+  showPage('vocabulary-page');
+  break;
+    case 'syntax':
+      renderSyntaxHub();
+      showPage('syntax-page');
+      break;
+    case 'notes':
+      if (typeof renderNotesHub === 'function') renderNotesHub();
+      showPage('notes-page');
+      break;
+    case 'goals':
+      renderGoalsPage();
+      showPage('goals-page');
+      break;
+    case 'graphs':
       renderGraphsPage();
       showPage('graphs-page');
-      return;
-    }
+      break;
+    case 'levels':
+      renderLevelsIndex();
+      showPage('levels-page');
+      break;
+    default:
+      console.warn('Unknown section:', section);
   }
-  showPage(section + '-page');
 }
 
 // ─── COVER PAGE UPDATE ───────────────────────
